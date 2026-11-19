@@ -103,6 +103,7 @@ class GattMessageServer(
                     links.remove(device.address)?.fail()
                     log.add(DiagnosticEvent.Kind.ADVERTISER, "$name client disconnected")
                 } else if (newState == BluetoothProfile.STATE_CONNECTED) {
+                    links.remove(device.address)?.fail()
                     log.add(DiagnosticEvent.Kind.ADVERTISER, "$name client connected")
                 }
             }
@@ -146,12 +147,21 @@ class GattMessageServer(
                     )
                 }
                 if (!ok) return
-                val link = link(device)
-                val subscribe = value.contentEquals(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                if (subscribe && !link.subscribed) {
-                    link.subscribed = true
-                    accepted.trySend(link)
-                }
+                if (!value.contentEquals(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)) return
+                // A quick reconnect can subscribe before the old disconnect arrives; start afresh.
+                val previous = links[device.address]
+                val link =
+                    if (previous?.subscribed == true) {
+                        previous.fail()
+                        ServerLink(device).also {
+                            it.mtu = previous.mtu
+                            links[device.address] = it
+                        }
+                    } else {
+                        link(device)
+                    }
+                link.subscribed = true
+                accepted.trySend(link)
             }
 
             override fun onCharacteristicWriteRequest(
