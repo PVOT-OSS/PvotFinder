@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 import org.prauga.finder.bluetooth.RssiSample
 
 private const val MIN_DBM = -100f
@@ -25,7 +26,7 @@ private const val MAX_DBM = -20f
  */
 @Composable
 fun RssiChart(
-    samples: List<RssiSample>,
+    samples: ImmutableList<RssiSample>,
     now: Long,
     windowMillis: Long,
     description: String,

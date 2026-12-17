@@ -47,6 +47,7 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.collections.immutable)
     implementation(libs.okhttp)
     implementation(libs.zxing.core)
     implementation(libs.kotlinx.serialization.core)

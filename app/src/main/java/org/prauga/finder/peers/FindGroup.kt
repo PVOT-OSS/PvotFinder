@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -18,6 +19,7 @@ import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.button.PvotButton
 import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import kotlinx.collections.immutable.toImmutableList
 import org.prauga.finder.R
 import org.prauga.finder.bluetooth.NearbyDevice
 import org.prauga.finder.device.RssiChart
@@ -65,7 +67,7 @@ fun FindGroup(deviceIdHex: String, nearby: NearbyDevice?, state: FindState?, fin
             )
             if (nearby != null) {
                 RssiChart(
-                    samples = nearby.history,
+                    samples = remember(nearby.history) { nearby.history.toImmutableList() },
                     now = rememberElapsedNow(),
                     windowMillis = CHART_WINDOW_MILLIS,
                     description = stringResource(R.string.signal_chart),
