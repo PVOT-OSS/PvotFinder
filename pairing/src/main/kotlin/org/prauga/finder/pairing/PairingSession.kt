@@ -162,6 +162,7 @@ private constructor(
         }
 
     companion object {
+        private const val CODE_MODULUS = 1_000_000L
         private val CONFIRM_INFO = "PvotFinder confirm v1".toByteArray(Charsets.US_ASCII)
 
         fun initiator(
@@ -189,7 +190,7 @@ private constructor(
                     ((okm[1].toLong() and 0xFF) shl 16) or
                     ((okm[2].toLong() and 0xFF) shl 8) or
                     (okm[3].toLong() and 0xFF)
-            return "%06d".format(value % 1_000_000)
+            return "%06d".format(value % CODE_MODULUS)
         }
 
         private fun hmac(key: ByteArray, data: ByteArray): ByteArray =

@@ -4,6 +4,7 @@
 package org.prauga.finder.pairing
 
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
 
 /**
  * Length-prefixed messages over a stream of small chunks, such as GATT writes and notifications.
@@ -13,7 +14,10 @@ object Framing {
 
     fun frame(message: ByteArray): ByteArray {
         require(message.size <= MAX_MESSAGE) { "Message too large" }
-        return byteArrayOf((message.size ushr 8).toByte(), message.size.toByte()) + message
+        return ByteBuffer.allocate(Short.SIZE_BYTES + message.size)
+            .putShort(message.size.toShort())
+            .put(message)
+            .array()
     }
 
     fun chunks(message: ByteArray, chunkSize: Int): List<ByteArray> {

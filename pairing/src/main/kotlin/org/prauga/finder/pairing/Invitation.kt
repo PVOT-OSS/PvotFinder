@@ -23,6 +23,7 @@ object PairingProtocol {
     const val PSK_SIZE = 32
     const val KEY_SIZE = 32
     const val ADVERT_TYPE: Byte = 0x50
+    const val SESSION_TAG_SIZE = 8
 
     internal val PROLOGUE_LABEL = "PvotFinder pairing v1".toByteArray(Charsets.US_ASCII)
     private val ADVERT_LABEL = "PvotFinder pair v1".toByteArray(Charsets.US_ASCII)
@@ -37,7 +38,7 @@ object PairingProtocol {
                 update(ADVERT_LABEL)
                 digest(sessionId)
             }
-            .copyOf(8)
+            .copyOf(SESSION_TAG_SIZE)
 }
 
 /** What the QR code carries: everything the scanning phone needs to pair with the showing one. */
@@ -73,6 +74,7 @@ class Invitation(
 
     companion object {
         const val PREFIX = "pvotfinder:1:"
+        private const val CLOCK_SKEW_SECONDS = 60L
         private const val SIZE =
             1 +
                 PairingProtocol.SESSION_ID_SIZE +
@@ -94,14 +96,13 @@ class Invitation(
 
         /** Returns null for anything that is not a well-formed, unexpired invitation. */
         fun decode(text: String, nowSeconds: Long): Invitation? {
-            if (!text.startsWith(PREFIX)) return null
             val bytes =
-                try {
-                    Base64.getUrlDecoder().decode(text.removePrefix(PREFIX))
-                } catch (e: IllegalArgumentException) {
-                    return null
-                }
-            if (bytes.size != SIZE || bytes[0].toInt() != PairingProtocol.VERSION) return null
+                text.takeIf { it.startsWith(PREFIX) }?.let { base64OrNull(it.removePrefix(PREFIX)) }
+            if (
+                bytes == null || bytes.size != SIZE || bytes[0].toInt() != PairingProtocol.VERSION
+            ) {
+                return null
+            }
             val buffer = ByteBuffer.wrap(bytes, 1, SIZE - 1)
             val invitation =
                 Invitation(
@@ -111,8 +112,16 @@ class Invitation(
                     expiresAtSeconds = buffer.getLong(),
                 )
             val tooFarAhead =
-                invitation.expiresAtSeconds > nowSeconds + PairingProtocol.VALIDITY_SECONDS + 60
+                invitation.expiresAtSeconds >
+                    nowSeconds + PairingProtocol.VALIDITY_SECONDS + CLOCK_SKEW_SECONDS
             return invitation.takeUnless { it.isExpired(nowSeconds) || tooFarAhead }
         }
+
+        private fun base64OrNull(text: String): ByteArray? =
+            try {
+                Base64.getUrlDecoder().decode(text)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
     }
 }
