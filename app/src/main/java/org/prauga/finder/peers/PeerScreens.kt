@@ -51,41 +51,13 @@ fun PeerScreen(
     val scope = rememberCoroutineScope()
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
-    val context = LocalContext.current
 
     SubScreen(peer?.name ?: stringResource(R.string.device), onBack, modifier) {
         if (peer == null) return@SubScreen
         item { FindGroup(deviceIdHex, nearby, findStates[deviceIdHex], finder) }
         item { LastSeenCard(identity, deviceIdHex, peer.name) }
         item { ReportsCard(identity, fetcher, deviceIdHex, peer.name) }
-        item {
-            PvotListGroup {
-                item {
-                    PvotPreferenceRow(
-                        title = stringResource(R.string.name),
-                        value = peer.name,
-                        onClick = { renaming = true },
-                    )
-                }
-                item {
-                    PvotListRow(
-                        title = stringResource(R.string.paired_on),
-                        supportingText =
-                            DateUtils.formatDateTime(
-                                context,
-                                peer.pairedAtMillis,
-                                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
-                            ),
-                    )
-                }
-                item {
-                    PvotListRow(
-                        title = stringResource(R.string.app_version),
-                        supportingText = peer.appVersion,
-                    )
-                }
-            }
-        }
+        item { DetailsGroup(peer) { renaming = true } }
         item {
             PvotListGroup {
                 item {
@@ -111,31 +83,73 @@ fun PeerScreen(
                 scope.launch { identity.renamePeer(peer.deviceIdHex, name) }
             },
         )
-        PvotDialog(
+        RemoveDialog(
             visible = removing,
-            onDismissRequest = { removing = false },
-            title = stringResource(R.string.remove_phone_title, peer.name),
-            message = stringResource(R.string.remove_phone_message),
-            destructive = true,
-        ) {
-            PvotDialogAction(
-                stringResource(R.string.remove),
-                {
-                    removing = false
-                    scope.launch {
-                        identity.removePeer(peer.deviceIdHex)
-                        onBack()
-                    }
-                },
-                Modifier.fillMaxWidth(),
-                style = PvotDialogActionStyle.Destructive,
-            )
-            PvotDialogAction(
-                stringResource(R.string.cancel),
-                { removing = false },
-                Modifier.fillMaxWidth(),
+            peerName = peer.name,
+            onRemove = {
+                removing = false
+                scope.launch {
+                    identity.removePeer(peer.deviceIdHex)
+                    onBack()
+                }
+            },
+            onDismiss = { removing = false },
+        )
+    }
+}
+
+@Composable
+private fun DetailsGroup(peer: Peer, onRename: () -> Unit) {
+    val context = LocalContext.current
+    PvotListGroup {
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.name),
+                value = peer.name,
+                onClick = onRename,
             )
         }
+        item {
+            PvotListRow(
+                title = stringResource(R.string.paired_on),
+                supportingText =
+                    DateUtils.formatDateTime(
+                        context,
+                        peer.pairedAtMillis,
+                        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
+                    ),
+            )
+        }
+        item {
+            PvotListRow(
+                title = stringResource(R.string.app_version),
+                supportingText = peer.appVersion,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RemoveDialog(
+    visible: Boolean,
+    peerName: String,
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    PvotDialog(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.remove_phone_title, peerName),
+        message = stringResource(R.string.remove_phone_message),
+        destructive = true,
+    ) {
+        PvotDialogAction(
+            stringResource(R.string.remove),
+            onRemove,
+            Modifier.fillMaxWidth(),
+            style = PvotDialogActionStyle.Destructive,
+        )
+        PvotDialogAction(stringResource(R.string.cancel), onDismiss, Modifier.fillMaxWidth())
     }
 }
 

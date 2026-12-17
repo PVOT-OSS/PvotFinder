@@ -25,6 +25,8 @@ import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import org.prauga.finder.R
 import org.prauga.finder.identity.IdentityRepository
 import org.prauga.finder.identity.Report
@@ -43,7 +45,6 @@ fun ReportsCard(
     val flow = remember(deviceIdHex) { identity.reports(deviceIdHex) }
     val reports by flow.collectAsStateWithLifecycle(emptyList())
     val state by fetcher.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     LaunchedEffect(deviceIdHex) { fetcher.fetch() }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
@@ -88,19 +89,22 @@ fun ReportsCard(
             }
         }
         if (reports.isNotEmpty()) {
-            PvotListGroup {
-                reports.forEach { report ->
-                    item {
-                        PvotListRow(
-                            title =
-                                time(context, report.takenAtSeconds.seconds.inWholeMilliseconds),
-                            supportingText = describe(report),
-                            onClick = {
-                                openMap(context, report.latitude, report.longitude, peerName)
-                            },
-                        )
-                    }
-                }
+            ReportsList(remember(reports) { reports.toImmutableList() }, peerName)
+        }
+    }
+}
+
+@Composable
+private fun ReportsList(reports: ImmutableList<Report>, peerName: String) {
+    val context = LocalContext.current
+    PvotListGroup {
+        reports.forEach { report ->
+            item {
+                PvotListRow(
+                    title = time(context, report.takenAtSeconds.seconds.inWholeMilliseconds),
+                    supportingText = describe(report),
+                    onClick = { openMap(context, report.latitude, report.longitude, peerName) },
+                )
             }
         }
     }
