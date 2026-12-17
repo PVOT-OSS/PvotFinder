@@ -3,6 +3,8 @@
 
 package org.prauga.finder.noise
 
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.security.GeneralSecurityException
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
@@ -55,8 +57,9 @@ class SoftwareX25519 private constructor(private val privateKey: PrivateKey, pub
 
 object X25519 {
     const val KEY_SIZE = 32
+    private const val BASE_POINT_U: Byte = 9
 
-    internal val BASE_POINT = ByteArray(KEY_SIZE).also { it[0] = 9 }
+    internal val BASE_POINT = ByteArray(KEY_SIZE).also { it[0] = BASE_POINT_U }
     private val X509_PREFIX = hex("302a300506032b656e032100")
     internal val PKCS8_PREFIX = hex("302e020100300506032b656e04220420")
 
@@ -112,10 +115,10 @@ internal object Sha256 {
     /** Noise's HKDF: two or three 32-byte outputs. */
     fun hkdf(chainingKey: ByteArray, input: ByteArray, outputs: Int): List<ByteArray> {
         val temp = hmac(chainingKey, input)
-        val out1 = hmac(temp, byteArrayOf(1))
-        val out2 = hmac(temp, out1, byteArrayOf(2))
-        if (outputs == 2) return listOf(out1, out2)
-        return listOf(out1, out2, hmac(temp, out2, byteArrayOf(3)))
+        var previous = ByteArray(0)
+        return List(outputs) { index ->
+            hmac(temp, previous, byteArrayOf((index + 1).toByte())).also { previous = it }
+        }
     }
 }
 
@@ -125,14 +128,18 @@ internal object ChaChaPoly {
     private fun cipher(): Cipher =
         try {
             Cipher.getInstance("ChaCha20-Poly1305")
-        } catch (e: GeneralSecurityException) {
+        } catch (_: GeneralSecurityException) {
             Cipher.getInstance("ChaCha20/Poly1305/NoPadding")
         }
 
+    private const val NONCE_LEN = 12
+
+    /** Noise's ChaChaPoly nonce: four zero bytes, then [n] little-endian. */
     private fun nonce(n: Long): ByteArray =
-        ByteArray(12).also { bytes ->
-            for (i in 0 until 8) bytes[4 + i] = (n ushr (8 * i)).toByte()
-        }
+        ByteBuffer.allocate(NONCE_LEN)
+            .order(ByteOrder.LITTLE_ENDIAN)
+            .putLong(Int.SIZE_BYTES, n)
+            .array()
 
     fun encrypt(key: ByteArray, n: Long, ad: ByteArray, plaintext: ByteArray): ByteArray =
         cipher().run {
@@ -153,5 +160,4 @@ internal object ChaChaPoly {
         }
 }
 
-internal fun hex(s: String): ByteArray =
-    ByteArray(s.length / 2) { s.substring(2 * it, 2 * it + 2).toInt(16).toByte() }
+internal fun hex(s: String): ByteArray = s.hexToByteArray()

@@ -82,11 +82,10 @@ internal class Pattern(
 
         /** Parses names like `XXpsk0` or `KK`; only the patterns above are supported. */
         fun parse(name: String): Pattern {
+            fun unsupported(): Nothing = throw NoiseException("Unsupported pattern $name")
             val match =
-                Regex("([A-Z]{2})((?:psk\\d)(?:\\+psk\\d)*)?").matchEntire(name)
-                    ?: throw NoiseException("Unsupported pattern $name")
-            val pattern =
-                base[match.groupValues[1]] ?: throw NoiseException("Unsupported pattern $name")
+                Regex("([A-Z]{2})((?:psk\\d)(?:\\+psk\\d)*)?").matchEntire(name) ?: unsupported()
+            val pattern = base[match.groupValues[1]] ?: unsupported()
             val pskPositions =
                 match.groupValues[2]
                     .split("+")
@@ -97,9 +96,7 @@ internal class Pattern(
             val messages = pattern.messages.map { it.toMutableList() }
             for (position in pskPositions) {
                 if (position == 0) messages[0].add(0, Token.PSK)
-                else
-                    messages.getOrNull(position - 1)?.add(Token.PSK)
-                        ?: throw NoiseException("Unsupported pattern $name")
+                else messages.getOrNull(position - 1)?.add(Token.PSK) ?: unsupported()
             }
             return Pattern(pattern.initiatorPreKnown, pattern.responderPreKnown, messages)
         }
@@ -133,7 +130,7 @@ class NoiseHandshake(
     private var failed = false
 
     init {
-        if (this.pattern.hasPsk && (psk == null || psk.size != 32)) {
+        if (this.pattern.hasPsk && (psk == null || psk.size != PSK_SIZE)) {
             throw NoiseException("Pattern needs a 32-byte PSK")
         }
         symmetric.mixHash(prologue)
@@ -235,6 +232,10 @@ class NoiseHandshake(
         check(isFinished) { "Handshake not finished" }
         val (c1, c2) = symmetric.split()
         return if (initiator) NoiseTransport(c1, c2) else NoiseTransport(c2, c1)
+    }
+
+    private companion object {
+        const val PSK_SIZE = 32
     }
 
     private fun requirePsk(): ByteArray = checkNotNull(psk) { "Checked in init" }

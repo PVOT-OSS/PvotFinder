@@ -52,7 +52,7 @@ internal class SymmetricState(protocolName: String) {
         get() = cipher.hasKey
 
     fun mixKey(input: ByteArray) {
-        val (ck, tempK) = Sha256.hkdf(chainingKey, input, 2)
+        val (ck, tempK) = Sha256.hkdf(chainingKey, input, outputs = 2)
         chainingKey = ck
         cipher.initializeKey(tempK)
     }
@@ -62,7 +62,7 @@ internal class SymmetricState(protocolName: String) {
     }
 
     fun mixKeyAndHash(input: ByteArray) {
-        val (ck, tempH, tempK) = Sha256.hkdf(chainingKey, input, 3)
+        val (ck, tempH, tempK) = Sha256.hkdf(chainingKey, input, outputs = 3)
         chainingKey = ck
         mixHash(tempH)
         cipher.initializeKey(tempK)
@@ -75,7 +75,7 @@ internal class SymmetricState(protocolName: String) {
         cipher.decryptWithAd(handshakeHash, ciphertext).also { mixHash(ciphertext) }
 
     fun split(): Pair<CipherState, CipherState> {
-        val (k1, k2) = Sha256.hkdf(chainingKey, ByteArray(0), 2)
+        val (k1, k2) = Sha256.hkdf(chainingKey, ByteArray(0), outputs = 2)
         return CipherState(k1.copyOf(Sha256.HASH_LEN)) to CipherState(k2.copyOf(Sha256.HASH_LEN))
     }
 }
