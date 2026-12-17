@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,6 +26,18 @@ class NostrTest {
         assertFalse(event.copy(content = "abd").isValid())
         assertFalse(event.copy(tags = listOf(listOf("y", "00fe"))).isValid())
         assertFalse(event.copy(sig = "zz").isValid())
+    }
+
+    @Test
+    fun `malformed events are rejected instead of throwing`() {
+        val event = Event.create(3971, tags, "abc", 1_699_000_000)
+        val json = event.toJson()
+
+        assertNull(Event.fromJson(Json.parseToJsonElement("""{"id":"00"}""")))
+        assertNull(Event.fromJson(Json.parseToJsonElement("[1,2]")))
+        val wrongKind = json.toString().replace("\"kind\":3971", "\"kind\":\"x\"")
+        assertNull(Event.fromJson(Json.parseToJsonElement(wrongKind)))
+        assertFalse(event.copy(pubkey = "not hex").isValid())
     }
 
     @Test

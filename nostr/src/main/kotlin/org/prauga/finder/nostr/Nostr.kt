@@ -42,11 +42,16 @@ data class Event(
     }
 
     /** True when the id is the event's hash and the signature is by [pubkey]. */
-    fun isValid(): Boolean = runCatching {
-        val expected = hash(pubkey, createdAt, kind, tags, content)
-        expected.toHex() == id && Schnorr.verify(pubkey.hexToBytes(), expected, sig.hexToBytes())
-    }
-        .getOrDefault(false)
+    fun isValid(): Boolean =
+        try {
+            val expected = hash(pubkey, createdAt, kind, tags, content)
+            expected.toHex() == id &&
+                Schnorr.verify(pubkey.hexToBytes(), expected, sig.hexToBytes())
+        } catch (_: IllegalArgumentException) {
+            false
+        } catch (_: ArithmeticException) {
+            false
+        }
 
     fun tagValues(name: String): List<String> =
         tags.filter { it.size >= 2 && it[0] == name }.map { it[1] }
@@ -62,8 +67,16 @@ data class Event(
             return Event(id.toHex(), pubkey, createdAt, kind, tags, content, sig)
         }
 
-        fun fromJson(element: JsonElement): Event? = runCatching {
-            val o = element.jsonObject
+        fun fromJson(element: JsonElement): Event? =
+            try {
+                eventOf(element.jsonObject)
+            } catch (_: IllegalArgumentException) {
+                null
+            } catch (_: NoSuchElementException) {
+                null
+            }
+
+        private fun eventOf(o: JsonObject): Event =
             Event(
                 id = o.getValue("id").jsonPrimitive.content,
                 pubkey = o.getValue("pubkey").jsonPrimitive.content,
@@ -76,8 +89,6 @@ data class Event(
                 content = o.getValue("content").jsonPrimitive.content,
                 sig = o.getValue("sig").jsonPrimitive.content,
             )
-        }
-            .getOrNull()
 
         /** SHA-256 of the NIP-01 serialization `[0,pubkey,created_at,kind,tags,content]`. */
         internal fun hash(
@@ -215,10 +226,12 @@ class RelayClient(private val socket: RelaySocket) {
 
     fun close() = socket.close()
 
-    private fun parse(text: String): JsonArray? = runCatching {
-        Json.parseToJsonElement(text).jsonArray
-    }
-        .getOrNull()
+    private fun parse(text: String): JsonArray? =
+        try {
+            Json.parseToJsonElement(text).jsonArray
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
     private fun JsonArray.firstString(): String? = getOrNull(0)?.jsonPrimitive?.content
 
