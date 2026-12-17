@@ -65,10 +65,14 @@ sealed interface Command {
     }
 }
 
+private const val REPLY_OK: Byte = 0x10
+private const val REPLY_REFUSED: Byte = 0x11
+private const val REPLY_UNKNOWN: Byte = 0x12
+
 enum class Reply(internal val code: Byte) {
-    OK(0x10),
-    REFUSED(0x11),
-    UNKNOWN(0x12);
+    OK(REPLY_OK),
+    REFUSED(REPLY_REFUSED),
+    UNKNOWN(REPLY_UNKNOWN);
 
     companion object {
         fun decode(bytes: ByteArray): Reply =
@@ -145,27 +149,12 @@ class FindingServer(private val staticKey: Dh25519) {
         handle: suspend (peer: KnownPeer, command: Command) -> Reply,
     ): Nothing {
         val first = channel.receive()
-        var found: Pair<KnownPeer, NoiseHandshake>? = null
-        search@ for (peer in peers) {
-            for (id in recentIds) {
-                val handshake =
-                    NoiseHandshake(
-                        FindingProtocol.NOISE_PATTERN,
-                        initiator = false,
-                        prologue = FindingProtocol.prologue(id),
-                        staticKey = staticKey,
-                        remoteStaticKey = peer.staticPublicKey,
-                    )
-                try {
-                    handshake.readMessage(first)
-                    found = peer to handshake
-                    break@search
-                } catch (e: NoiseException) {
-                    continue
-                }
-            }
-        }
-        val (peer, handshake) = found ?: throw FindingException("Not a paired phone")
+        val (peer, handshake) =
+            peers
+                .asSequence()
+                .flatMap { peer -> recentIds.asSequence().map { id -> peer to id } }
+                .firstNotNullOfOrNull { (peer, id) -> accept(peer, id, first)?.let { peer to it } }
+                ?: throw FindingException("Not a paired phone")
         channel.send(handshake.writeMessage())
         val transport = handshake.split()
         while (true) {
@@ -177,6 +166,23 @@ class FindingServer(private val staticKey: Dh25519) {
                 }
             val reply = Command.decode(message)?.let { handle(peer, it) } ?: Reply.UNKNOWN
             channel.send(transport.encrypt(byteArrayOf(reply.code)))
+        }
+    }
+
+    private fun accept(peer: KnownPeer, id: TemporaryId, first: ByteArray): NoiseHandshake? {
+        val handshake =
+            NoiseHandshake(
+                FindingProtocol.NOISE_PATTERN,
+                initiator = false,
+                prologue = FindingProtocol.prologue(id),
+                staticKey = staticKey,
+                remoteStaticKey = peer.staticPublicKey,
+            )
+        return try {
+            handshake.readMessage(first)
+            handshake
+        } catch (_: NoiseException) {
+            null
         }
     }
 }
