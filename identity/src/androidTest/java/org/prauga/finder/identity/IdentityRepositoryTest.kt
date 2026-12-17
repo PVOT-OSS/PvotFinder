@@ -27,7 +27,7 @@ class IdentityRepositoryTest {
     private val database = IdentityDatabase.inMemory(context)
     private val repository =
         IdentityRepository(
-            database.dao(),
+            database,
             defaultName = { "Test phone" },
             staticAlias = "test-static",
             boxAlias = "test-box",
@@ -99,7 +99,7 @@ class IdentityRepositoryTest {
         val peer = repository.peers.first().single()
         assertEquals("07".repeat(16), peer.deviceIdHex)
         assertEquals("Pixel 10", peer.name)
-        val stored = database.dao().peer(peer.deviceIdHex)!!
+        val stored = checkNotNull(database.peerDao().peer(peer.deviceIdHex))
         assertFalse(stored.sealedBeaconSecret.contentEquals(ByteArray(32) { 2 }))
 
         assertArrayEquals(ByteArray(32) { 2 }, repository.peerSecrets().getValue(peer.deviceIdHex))

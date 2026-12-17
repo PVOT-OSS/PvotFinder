@@ -66,12 +66,18 @@ class ReportEntity(
 )
 
 @Dao
-interface IdentityDao {
+interface SelfDao {
     @Query("SELECT * FROM self WHERE id = 0") suspend fun self(): SelfEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putSelf(self: SelfEntity)
 
     @Query("UPDATE self SET name = :name WHERE id = 0") suspend fun renameSelf(name: String)
+
+    @Query("DELETE FROM self") suspend fun removeSelf()
+}
+
+@Dao
+interface PeerDao {
 
     @Query("SELECT * FROM peers ORDER BY paired_at") fun peers(): Flow<List<PeerEntity>>
 
@@ -89,9 +95,10 @@ interface IdentityDao {
     suspend fun removePeer(deviceIdHex: String)
 
     @Query("DELETE FROM peers") suspend fun removeAllPeers()
+}
 
-    @Query("DELETE FROM self") suspend fun removeSelf()
-
+@Dao
+interface LastSeenDao {
     @Query("SELECT * FROM last_seen WHERE device_id = :deviceIdHex ORDER BY seen_at DESC")
     fun lastSeen(deviceIdHex: String): Flow<List<LastSeenEntity>>
 
@@ -115,7 +122,10 @@ interface IdentityDao {
     suspend fun removeSeenFor(deviceIdHex: String)
 
     @Query("DELETE FROM last_seen") suspend fun removeAllSeen()
+}
 
+@Dao
+interface ReportDao {
     @Query("SELECT * FROM reports WHERE device_id = :deviceIdHex ORDER BY taken_at DESC")
     fun reports(deviceIdHex: String): Flow<List<ReportEntity>>
 
@@ -143,7 +153,13 @@ interface IdentityDao {
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class IdentityDatabase : RoomDatabase() {
-    abstract fun dao(): IdentityDao
+    abstract fun selfDao(): SelfDao
+
+    abstract fun peerDao(): PeerDao
+
+    abstract fun lastSeenDao(): LastSeenDao
+
+    abstract fun reportDao(): ReportDao
 
     companion object {
         fun create(context: Context): IdentityDatabase =
