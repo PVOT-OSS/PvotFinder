@@ -3,6 +3,7 @@
 
 package org.prauga.finder.bluetooth.protocol
 
+import java.nio.ByteBuffer
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
@@ -22,18 +23,11 @@ object RotatingId {
         (period(unixSeconds) + 1) * PERIOD_SECONDS - unixSeconds
 
     fun forPeriod(beaconSecret: ByteArray, period: Long): TemporaryId {
-        require(period in 0..0xFFFF_FFFFL) { "Period out of range" }
+        require(period in 0..UInt.MAX_VALUE.toLong()) { "Period out of range" }
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(beaconSecret, "HmacSHA256"))
         mac.update(LABEL)
-        mac.update(
-            byteArrayOf(
-                (period ushr 24).toByte(),
-                (period ushr 16).toByte(),
-                (period ushr 8).toByte(),
-                period.toByte(),
-            )
-        )
+        mac.update(ByteBuffer.allocate(Int.SIZE_BYTES).putInt(period.toInt()).array())
         return TemporaryId(mac.doFinal().copyOf(TemporaryId.SIZE))
     }
 

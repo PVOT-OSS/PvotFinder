@@ -10,7 +10,11 @@ data class AdvertisementPayload(
     val flags: Int = 0,
 ) {
     init {
-        require(version in 0..0xFF) { "Version $version does not fit in one byte" }
-        require(flags in 0..0xFF) { "Flags $flags do not fit in one byte" }
+        require(version in ONE_BYTE) { "Version $version does not fit in one byte" }
+        require(flags in ONE_BYTE) { "Flags $flags do not fit in one byte" }
+    }
+
+    private companion object {
+        val ONE_BYTE = 0..UByte.MAX_VALUE.toInt()
     }
 }

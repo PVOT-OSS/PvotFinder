@@ -19,20 +19,19 @@ object AdvertisementCodec {
         byteArrayOf(payload.version.toByte(), payload.flags.toByte()) +
             payload.temporaryId.toByteArray()
 
-    fun decode(data: ByteArray): DecodeResult {
-        if (data.size != FinderProtocol.PAYLOAD_SIZE) {
-            return DecodeResult.Invalid(DecodeResult.Reason.WRONG_LENGTH)
+    fun decode(data: ByteArray): DecodeResult =
+        when {
+            data.size != FinderProtocol.PAYLOAD_SIZE ->
+                DecodeResult.Invalid(DecodeResult.Reason.WRONG_LENGTH)
+            data[0].toUByte().toInt() != FinderProtocol.VERSION ->
+                DecodeResult.Invalid(DecodeResult.Reason.UNSUPPORTED_VERSION)
+            else ->
+                DecodeResult.Valid(
+                    AdvertisementPayload(
+                        temporaryId = TemporaryId(data.copyOfRange(2, data.size)),
+                        version = FinderProtocol.VERSION,
+                        flags = data[1].toUByte().toInt(),
+                    )
+                )
         }
-        val version = data[0].toInt() and 0xFF
-        if (version != FinderProtocol.VERSION) {
-            return DecodeResult.Invalid(DecodeResult.Reason.UNSUPPORTED_VERSION)
-        }
-        return DecodeResult.Valid(
-            AdvertisementPayload(
-                temporaryId = TemporaryId(data.copyOfRange(2, data.size)),
-                version = version,
-                flags = data[1].toInt() and 0xFF,
-            )
-        )
-    }
 }
