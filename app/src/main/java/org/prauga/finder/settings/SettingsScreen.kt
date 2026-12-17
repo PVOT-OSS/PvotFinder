@@ -67,214 +67,40 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val activity = LocalActivity.current
-    val uriHandler = LocalUriHandler.current
-    var locationAllowed by remember { mutableStateOf(context.hasPermissions(LOCATION)) }
-    var notificationsAllowed by remember {
-        mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
-    }
-    LifecycleResumeEffect(Unit) {
-        locationAllowed = context.hasPermissions(LOCATION)
-        notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        onEvent(SettingsEvent.PermissionsChanged)
-        onPauseOrDispose {}
-    }
     var disclosureThen by remember { mutableStateOf<(() -> Unit)?>(null) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var resetting by rememberSaveable { mutableStateOf(false) }
     var enableReportsAfterLocation by rememberSaveable { mutableStateOf(false) }
-    val askNearby =
-        rememberPermissionRequest(BluetoothPermissions.REQUIRED) {
-            onEvent(SettingsEvent.PermissionsChanged)
-        }
-    val askNotifications =
-        rememberPermissionRequest(NOTIFICATIONS) {
-            notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        }
-    val askLocation =
-        rememberPermissionRequest(LOCATION) { granted ->
-            locationAllowed = context.hasPermissions(LOCATION)
+    val access =
+        rememberAccess(onEvent) { granted ->
             if (granted && enableReportsAfterLocation) onEvent(SettingsEvent.SetReportsOnline(true))
             enableReportsAfterLocation = false
         }
 
     SubScreen(stringResource(R.string.settings), onBack, modifier) {
         item {
-            PvotListGroup(title = stringResource(R.string.settings_access)) {
-                item {
-                    PvotPreferenceRow(
-                        title = stringResource(R.string.bluetooth),
-                        value = adapterLabel(state.bluetooth),
-                        showChevron = state.bluetooth == AdapterState.OFF,
-                        enabled = state.bluetooth != AdapterState.UNAVAILABLE,
-                        onClick = {
-                            activity?.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-                        },
-                    )
-                }
-                item {
-                    AccessRow(
-                        title = stringResource(R.string.permission_nearby),
-                        granted = state.nearbyAllowed,
-                        summary = stringResource(R.string.permission_summary),
-                        onAsk = askNearby,
-                    )
-                }
-                item {
-                    AccessRow(
-                        title = stringResource(R.string.notifications),
-                        granted = notificationsAllowed,
-                        summary = stringResource(R.string.notifications_summary),
-                        onAsk = askNotifications,
-                    )
-                }
-                item {
-                    AccessRow(
-                        title = stringResource(R.string.location),
-                        granted = locationAllowed,
-                        summary = stringResource(R.string.location_summary),
-                        optional = true,
-                        onAsk = { disclosureThen = askLocation },
-                    )
-                }
+            AccessGroup(state.bluetooth, state.nearbyAllowed, access) {
+                disclosureThen = access.askLocation
             }
         }
+        item { FindingGroup(state.findable, onEvent) }
+        item { ForgetAfterCard(state.timeoutMillis, onEvent) }
         item {
-            PvotListGroup(title = stringResource(R.string.settings_finding)) {
-                item {
-                    PvotSwitchRow(
-                        title = stringResource(R.string.home_findable),
-                        checked = state.findable,
-                        onCheckedChange = { onEvent(SettingsEvent.SetFindable(it)) },
-                        summary = stringResource(R.string.settings_findable_summary),
-                    )
-                }
-            }
+            OnlineGroup(
+                state = state,
+                onReportsOnline = { on ->
+                    if (on && !access.location) {
+                        enableReportsAfterLocation = true
+                        disclosureThen = access.askLocation
+                    } else {
+                        onEvent(SettingsEvent.SetReportsOnline(on))
+                    }
+                },
+                onOpenBoards = onOpenBoards,
+            )
         }
-        item {
-            PvotCard(Modifier.fillMaxWidth()) {
-                Column(
-                    Modifier.padding(PvotSpacing.L),
-                    verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
-                ) {
-                    Text(
-                        stringResource(R.string.forget_after),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    PvotSegmentedControl(
-                        options =
-                            timeoutOptions.map {
-                                stringResource(
-                                    R.string.seconds_short,
-                                    it.milliseconds.inWholeSeconds,
-                                )
-                            },
-                        selectedIndex =
-                            timeoutOptions.indexOf(state.timeoutMillis).coerceAtLeast(0),
-                        onSelect = { onEvent(SettingsEvent.SetTimeout(timeoutOptions[it])) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-        item {
-            PvotListGroup(title = stringResource(R.string.section_online)) {
-                item {
-                    PvotSwitchRow(
-                        title = stringResource(R.string.report_online),
-                        checked = state.reportsOnline,
-                        onCheckedChange = { on ->
-                            if (on && !locationAllowed) {
-                                enableReportsAfterLocation = true
-                                disclosureThen = askLocation
-                            } else {
-                                onEvent(SettingsEvent.SetReportsOnline(on))
-                            }
-                        },
-                        summary =
-                            when {
-                                !state.reportsOnline -> stringResource(R.string.report_online_off)
-                                !state.findable ->
-                                    stringResource(R.string.report_online_needs_findable)
-                                state.boards == 0 ->
-                                    stringResource(R.string.report_online_needs_boards)
-                                else -> stringResource(R.string.report_online_on)
-                            },
-                    )
-                }
-                item {
-                    PvotPreferenceRow(
-                        title = stringResource(R.string.boards),
-                        value =
-                            if (state.boards == 0) stringResource(R.string.boards_none)
-                            else
-                                pluralStringResource(
-                                    R.plurals.boards_count,
-                                    state.boards,
-                                    state.boards,
-                                ),
-                        onClick = onOpenBoards,
-                    )
-                }
-            }
-        }
-        item {
-            PvotListGroup(title = stringResource(R.string.section_this_phone)) {
-                item {
-                    PvotPreferenceRow(
-                        title = stringResource(R.string.name),
-                        value = state.phoneName,
-                        summary = stringResource(R.string.name_summary),
-                        onClick = { renaming = true },
-                    )
-                }
-                item {
-                    PvotPreferenceRow(
-                        title = stringResource(R.string.reset),
-                        summary = stringResource(R.string.reset_summary),
-                        showChevron = false,
-                        onClick = { resetting = true },
-                    )
-                }
-            }
-        }
-        item {
-            PvotListGroup(title = stringResource(R.string.settings_about)) {
-                item {
-                    PvotPreferenceRow(
-                        title = stringResource(R.string.diagnostics),
-                        onClick = onOpenDiagnostics,
-                    )
-                }
-                item {
-                    PvotPreferenceRow(
-                        title = stringResource(R.string.privacy_policy),
-                        onClick = { uriHandler.openUri(PRIVACY_URL) },
-                    )
-                }
-                item {
-                    PvotPreferenceRow(
-                        title = stringResource(R.string.source_code),
-                        summary = stringResource(R.string.licence_summary),
-                        onClick = { uriHandler.openUri(SOURCE_URL) },
-                    )
-                }
-                item {
-                    PvotPreferenceRow(
-                        title = stringResource(R.string.licence),
-                        value = stringResource(R.string.licence_name),
-                        onClick = { uriHandler.openUri(LICENCE_URL) },
-                    )
-                }
-                item {
-                    PvotListRow(
-                        title = stringResource(R.string.app_version),
-                        supportingText = BuildConfig.VERSION_NAME,
-                    )
-                }
-            }
-        }
+        item { ThisPhoneGroup(state.phoneName, { renaming = true }, { resetting = true }) }
+        item { AboutGroup(onOpenDiagnostics) }
     }
 
     LocationDisclosure(
@@ -289,37 +115,280 @@ fun SettingsScreen(
             enableReportsAfterLocation = false
         },
     )
+    ThisPhoneDialogs(
+        phoneName = state.phoneName,
+        renaming = renaming,
+        resetting = resetting,
+        onEvent = onEvent,
+        onCloseRename = { renaming = false },
+        onCloseReset = { resetting = false },
+    )
+}
+
+/** Which optional permissions are granted, kept current on every resume, and how to ask. */
+private class Access(
+    val location: Boolean,
+    val notifications: Boolean,
+    val askNearby: () -> Unit,
+    val askNotifications: () -> Unit,
+    val askLocation: () -> Unit,
+)
+
+@Composable
+private fun rememberAccess(
+    onEvent: (SettingsEvent) -> Unit,
+    onLocationResult: (Boolean) -> Unit,
+): Access {
+    val context = LocalContext.current
+    var locationAllowed by remember { mutableStateOf(context.hasPermissions(LOCATION)) }
+    var notificationsAllowed by remember {
+        mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
+    }
+    LifecycleResumeEffect(Unit) {
+        locationAllowed = context.hasPermissions(LOCATION)
+        notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onEvent(SettingsEvent.PermissionsChanged)
+        onPauseOrDispose {}
+    }
+    val askNearby =
+        rememberPermissionRequest(BluetoothPermissions.REQUIRED) {
+            onEvent(SettingsEvent.PermissionsChanged)
+        }
+    val askNotifications =
+        rememberPermissionRequest(NOTIFICATIONS) {
+            notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        }
+    val askLocation =
+        rememberPermissionRequest(LOCATION) { granted ->
+            locationAllowed = context.hasPermissions(LOCATION)
+            onLocationResult(granted)
+        }
+    return Access(locationAllowed, notificationsAllowed, askNearby, askNotifications, askLocation)
+}
+
+@Composable
+private fun AccessGroup(
+    bluetooth: AdapterState,
+    nearbyAllowed: Boolean,
+    access: Access,
+    onAskLocation: () -> Unit,
+) {
+    val activity = LocalActivity.current
+    PvotListGroup(title = stringResource(R.string.settings_access)) {
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.bluetooth),
+                value = adapterLabel(bluetooth),
+                showChevron = bluetooth == AdapterState.OFF,
+                enabled = bluetooth != AdapterState.UNAVAILABLE,
+                onClick = { activity?.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
+            )
+        }
+        item {
+            AccessRow(
+                title = stringResource(R.string.permission_nearby),
+                granted = nearbyAllowed,
+                summary = stringResource(R.string.permission_summary),
+                onAsk = access.askNearby,
+            )
+        }
+        item {
+            AccessRow(
+                title = stringResource(R.string.notifications),
+                granted = access.notifications,
+                summary = stringResource(R.string.notifications_summary),
+                onAsk = access.askNotifications,
+            )
+        }
+        item {
+            AccessRow(
+                title = stringResource(R.string.location),
+                granted = access.location,
+                summary = stringResource(R.string.location_summary),
+                optional = true,
+                onAsk = onAskLocation,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FindingGroup(findable: Boolean, onEvent: (SettingsEvent) -> Unit) {
+    PvotListGroup(title = stringResource(R.string.settings_finding)) {
+        item {
+            PvotSwitchRow(
+                title = stringResource(R.string.home_findable),
+                checked = findable,
+                onCheckedChange = { onEvent(SettingsEvent.SetFindable(it)) },
+                summary = stringResource(R.string.settings_findable_summary),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ForgetAfterCard(timeoutMillis: Long, onEvent: (SettingsEvent) -> Unit) {
+    PvotCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(PvotSpacing.L),
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
+        ) {
+            Text(
+                stringResource(R.string.forget_after),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            PvotSegmentedControl(
+                options =
+                    timeoutOptions.map {
+                        stringResource(R.string.seconds_short, it.milliseconds.inWholeSeconds)
+                    },
+                selectedIndex = timeoutOptions.indexOf(timeoutMillis).coerceAtLeast(0),
+                onSelect = { onEvent(SettingsEvent.SetTimeout(timeoutOptions[it])) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnlineGroup(
+    state: SettingsUiState,
+    onReportsOnline: (Boolean) -> Unit,
+    onOpenBoards: () -> Unit,
+) {
+    PvotListGroup(title = stringResource(R.string.section_online)) {
+        item {
+            PvotSwitchRow(
+                title = stringResource(R.string.report_online),
+                checked = state.reportsOnline,
+                onCheckedChange = onReportsOnline,
+                summary =
+                    when {
+                        !state.reportsOnline -> stringResource(R.string.report_online_off)
+                        !state.findable -> stringResource(R.string.report_online_needs_findable)
+                        state.boards == 0 -> stringResource(R.string.report_online_needs_boards)
+                        else -> stringResource(R.string.report_online_on)
+                    },
+            )
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.boards),
+                value =
+                    if (state.boards == 0) stringResource(R.string.boards_none)
+                    else pluralStringResource(R.plurals.boards_count, state.boards, state.boards),
+                onClick = onOpenBoards,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThisPhoneGroup(phoneName: String, onRename: () -> Unit, onReset: () -> Unit) {
+    PvotListGroup(title = stringResource(R.string.section_this_phone)) {
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.name),
+                value = phoneName,
+                summary = stringResource(R.string.name_summary),
+                onClick = onRename,
+            )
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.reset),
+                summary = stringResource(R.string.reset_summary),
+                showChevron = false,
+                onClick = onReset,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AboutGroup(onOpenDiagnostics: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    PvotListGroup(title = stringResource(R.string.settings_about)) {
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.diagnostics),
+                onClick = onOpenDiagnostics,
+            )
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.privacy_policy),
+                onClick = { uriHandler.openUri(PRIVACY_URL) },
+            )
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.source_code),
+                summary = stringResource(R.string.licence_summary),
+                onClick = { uriHandler.openUri(SOURCE_URL) },
+            )
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.licence),
+                value = stringResource(R.string.licence_name),
+                onClick = { uriHandler.openUri(LICENCE_URL) },
+            )
+        }
+        item {
+            PvotListRow(
+                title = stringResource(R.string.app_version),
+                supportingText = BuildConfig.VERSION_NAME,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThisPhoneDialogs(
+    phoneName: String,
+    renaming: Boolean,
+    resetting: Boolean,
+    onEvent: (SettingsEvent) -> Unit,
+    onCloseRename: () -> Unit,
+    onCloseReset: () -> Unit,
+) {
     NameDialog(
         visible = renaming,
         title = stringResource(R.string.rename_this_phone),
-        initial = state.phoneName,
-        onDismiss = { renaming = false },
+        initial = phoneName,
+        onDismiss = onCloseRename,
         onSave = {
-            renaming = false
+            onCloseRename()
             onEvent(SettingsEvent.Rename(it))
         },
     )
-    PvotDialog(
+    ResetDialog(
         visible = resetting,
-        onDismissRequest = { resetting = false },
+        onReset = {
+            onCloseReset()
+            onEvent(SettingsEvent.Reset)
+        },
+        onDismiss = onCloseReset,
+    )
+}
+
+@Composable
+private fun ResetDialog(visible: Boolean, onReset: () -> Unit, onDismiss: () -> Unit) {
+    PvotDialog(
+        visible = visible,
+        onDismissRequest = onDismiss,
         title = stringResource(R.string.reset_title),
         message = stringResource(R.string.reset_message),
         destructive = true,
     ) {
         PvotDialogAction(
             stringResource(R.string.reset),
-            {
-                resetting = false
-                onEvent(SettingsEvent.Reset)
-            },
+            onReset,
             Modifier.fillMaxWidth(),
             style = PvotDialogActionStyle.Destructive,
         )
-        PvotDialogAction(
-            stringResource(R.string.cancel),
-            { resetting = false },
-            Modifier.fillMaxWidth(),
-        )
+        PvotDialogAction(stringResource(R.string.cancel), onDismiss, Modifier.fillMaxWidth())
     }
 }
 
@@ -345,29 +414,4 @@ private fun AccessRow(
         showChevron = !granted,
         onClick = { if (!granted) onAsk() },
     )
-}
-
-/** Shown before Android's location prompt: what is shared, with whom, and when. */
-@Composable
-fun LocationDisclosure(
-    visible: Boolean,
-    onContinue: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    PvotDialog(
-        visible = visible,
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.location_disclosure_title),
-        modifier = modifier,
-        message = stringResource(R.string.location_disclosure_text),
-    ) {
-        PvotDialogAction(
-            stringResource(R.string.location_disclosure_continue),
-            onContinue,
-            Modifier.fillMaxWidth(),
-            style = PvotDialogActionStyle.Primary,
-        )
-        PvotDialogAction(stringResource(R.string.not_now), onDismiss, Modifier.fillMaxWidth())
-    }
 }
