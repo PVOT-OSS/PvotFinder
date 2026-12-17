@@ -167,8 +167,8 @@ class RelayClient(private val socket: RelaySocket) {
                     message.getOrNull(1)?.jsonPrimitive?.content == event.id
             ) {
                 return PublishResult(
-                    accepted = message.getOrNull(2)?.jsonPrimitive?.content == "true",
-                    message = message.getOrNull(3)?.jsonPrimitive?.content.orEmpty(),
+                    accepted = message.getOrNull(OK_ACCEPTED)?.jsonPrimitive?.content == "true",
+                    message = message.getOrNull(OK_MESSAGE)?.jsonPrimitive?.content.orEmpty(),
                 )
             }
         }
@@ -186,9 +186,10 @@ class RelayClient(private val socket: RelaySocket) {
                 .toString()
         )
         val events = mutableListOf<Event>()
-        while (true) {
-            val message = parse(socket.receive()) ?: continue
-            if (message.getOrNull(1)?.jsonPrimitive?.content != id) continue
+        var stored = false
+        while (!stored) {
+            val message = parse(socket.receive())
+            if (message == null || message.getOrNull(1)?.jsonPrimitive?.content != id) continue
             when (message.firstString()) {
                 "EVENT" ->
                     message
@@ -198,7 +199,7 @@ class RelayClient(private val socket: RelaySocket) {
                         ?.let {
                             events += it
                         }
-                "EOSE" -> break
+                "EOSE" -> stored = true
                 "CLOSED" -> throw RelayException("Relay closed the request")
             }
         }
@@ -220,9 +221,13 @@ class RelayClient(private val socket: RelaySocket) {
         .getOrNull()
 
     private fun JsonArray.firstString(): String? = getOrNull(0)?.jsonPrimitive?.content
+
+    private companion object {
+        const val OK_ACCEPTED = 2
+        const val OK_MESSAGE = 3
+    }
 }
 
 internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
 
-internal fun String.hexToBytes(): ByteArray =
-    ByteArray(length / 2) { substring(2 * it, 2 * it + 2).toInt(16).toByte() }
+internal fun String.hexToBytes(): ByteArray = hexToByteArray()

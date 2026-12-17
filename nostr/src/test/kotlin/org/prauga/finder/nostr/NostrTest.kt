@@ -53,7 +53,7 @@ class NostrTest {
 
         override suspend fun receive(): String = inbox.receive()
 
-        override fun close() {}
+        override fun close() = Unit
     }
 
     @Test
