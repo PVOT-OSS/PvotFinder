@@ -24,6 +24,7 @@ import org.prauga.finder.bluetooth.DiagnosticEvent
 import org.prauga.finder.bluetooth.DiagnosticsLog
 import org.prauga.finder.pairing.Framing
 import org.prauga.finder.pairing.MessageChannel
+import org.prauga.finder.pairing.PairingException
 
 internal val CCCD_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
@@ -63,8 +64,8 @@ class GattMessageServer(
             try {
                 manager.openGattServer(context, callback(serviceAdded))
             } catch (e: SecurityException) {
-                throw IOException("Nearby devices permission missing", e)
-            } ?: throw IOException("Bluetooth refused the GATT server")
+                gattFailure("Nearby devices permission missing", e)
+            } ?: gattFailure("Bluetooth refused the GATT server")
         server = gattServer
         characteristic.addDescriptor(
             BluetoothGattDescriptor(
@@ -75,8 +76,8 @@ class GattMessageServer(
         val service = BluetoothGattService(serviceUuid, BluetoothGattService.SERVICE_TYPE_PRIMARY)
         service.addCharacteristic(characteristic)
         gattServer.addService(service)
-        if (serviceAdded.await() != BluetoothGatt.GATT_SUCCESS) {
-            throw IOException("Bluetooth refused the $name service")
+        gattCheck(serviceAdded.await() == BluetoothGatt.GATT_SUCCESS) {
+            "Bluetooth refused the $name service"
         }
         log.add(DiagnosticEvent.Kind.ADVERTISER, "$name server open")
     }
@@ -208,8 +209,8 @@ class GattMessageServer(
         fun received(chunk: ByteArray) {
             try {
                 reassembler.add(chunk).forEach { incoming.trySend(it) }
-            } catch (e: Exception) {
-                fail()
+            } catch (e: PairingException) {
+                fail(e)
             }
         }
 
@@ -217,26 +218,24 @@ class GattMessageServer(
             sent.trySend(status)
         }
 
-        fun fail() {
-            incoming.close(IOException("Disconnected"))
-            sent.close(IOException("Disconnected"))
+        fun fail(cause: Throwable? = null) {
+            incoming.close(IOException("Disconnected", cause))
+            sent.close(IOException("Disconnected", cause))
         }
 
         override suspend fun send(message: ByteArray) {
-            val gattServer = server ?: throw IOException("Server closed")
+            val gattServer = server ?: gattFailure("Server closed")
             for (chunk in Framing.chunks(message, mtu - ATT_OVERHEAD)) {
                 val result =
                     gattServer.notifyCharacteristicChanged(device, characteristic, false, chunk)
-                if (result != BluetoothGatt.GATT_SUCCESS)
-                    throw IOException("Notify failed: $result")
+                gattCheck(result == BluetoothGatt.GATT_SUCCESS) { "Notify failed: $result" }
                 val status =
                     try {
                         sent.receive()
                     } catch (e: ClosedReceiveChannelException) {
-                        throw IOException("Disconnected", e)
+                        gattFailure("Disconnected", e)
                     }
-                if (status != BluetoothGatt.GATT_SUCCESS)
-                    throw IOException("Notify failed: $status")
+                gattCheck(status == BluetoothGatt.GATT_SUCCESS) { "Notify failed: $status" }
             }
         }
 
@@ -244,7 +243,7 @@ class GattMessageServer(
             try {
                 incoming.receive()
             } catch (e: ClosedReceiveChannelException) {
-                throw IOException("Disconnected", e)
+                gattFailure("Disconnected", e)
             }
 
         override fun close() {

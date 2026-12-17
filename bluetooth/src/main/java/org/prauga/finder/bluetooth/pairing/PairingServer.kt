@@ -10,11 +10,12 @@ import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertiseSettings
 import android.content.Context
 import android.os.ParcelUuid
-import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import org.prauga.finder.bluetooth.DiagnosticsLog
 import org.prauga.finder.bluetooth.gatt.GattMessageServer
 import org.prauga.finder.bluetooth.gatt.MessageLink
+import org.prauga.finder.bluetooth.gatt.gattCheck
+import org.prauga.finder.bluetooth.gatt.gattFailure
 import org.prauga.finder.pairing.PairingProtocol
 
 /** The showing phone's side: advertises the session and serves the pairing characteristic. */
@@ -48,8 +49,7 @@ class PairingServer(context: Context, private val manager: BluetoothManager, log
     }
 
     private suspend fun startAdvertising(sessionId: ByteArray) {
-        val advertiser =
-            manager.adapter?.bluetoothLeAdvertiser ?: throw IOException("Cannot advertise")
+        val advertiser = manager.adapter?.bluetoothLeAdvertiser ?: gattFailure("Cannot advertise")
         val started = CompletableDeferred<Int>()
         val cb =
             object : AdvertiseCallback() {
@@ -81,9 +81,9 @@ class PairingServer(context: Context, private val manager: BluetoothManager, log
                 cb,
             )
         } catch (e: SecurityException) {
-            throw IOException("Nearby devices permission missing", e)
+            gattFailure("Nearby devices permission missing", e)
         }
         val error = started.await()
-        if (error != 0) throw IOException("Pairing advertisement failed: $error")
+        gattCheck(error == 0) { "Pairing advertisement failed: $error" }
     }
 }
