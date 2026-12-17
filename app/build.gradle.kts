@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 plugins {
-    alias(libs.plugins.finder.android.application)
-    alias(libs.plugins.finder.android.compose)
+    alias(libs.plugins.pvot.android.application)
+    alias(libs.plugins.pvot.android.compose)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -17,11 +17,6 @@ android {
     }
 
     buildFeatures { buildConfig = true }
-
-    dependenciesInfo {
-        includeInApk = false
-        includeInBundle = false
-    }
 
     buildTypes {
         debug { applicationIdSuffix = ".dev" }

@@ -1,28 +1,47 @@
 // SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 plugins { `kotlin-dsl` }
 
-group = "org.prauga.finder.buildlogic"
+group = "org.prauga.buildlogic"
 
 dependencies {
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
+    compileOnly(libs.kotlin.gradlePlugin)
+    compileOnly(libs.spotless.gradlePlugin)
+    compileOnly(libs.detekt.gradlePlugin)
 }
 
 gradlePlugin {
     plugins {
         register("androidApplication") {
-            id = "finder.android.application"
+            id = "pvot.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
         register("androidLibrary") {
-            id = "finder.android.library"
+            id = "pvot.android.library"
             implementationClass = "AndroidLibraryConventionPlugin"
         }
         register("androidCompose") {
-            id = "finder.android.compose"
+            id = "pvot.android.compose"
             implementationClass = "AndroidComposeConventionPlugin"
+        }
+        register("hilt") {
+            id = "pvot.hilt"
+            implementationClass = "HiltConventionPlugin"
+        }
+        register("jvmLibrary") {
+            id = "pvot.jvm.library"
+            implementationClass = "JvmLibraryConventionPlugin"
+        }
+        register("qualitySpotless") {
+            id = "pvot.quality.spotless"
+            implementationClass = "SpotlessConventionPlugin"
+        }
+        register("qualityDetekt") {
+            id = "pvot.quality.detekt"
+            implementationClass = "DetektConventionPlugin"
         }
     }
 }

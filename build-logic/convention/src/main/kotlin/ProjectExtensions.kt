@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
+import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.api.artifacts.MinimalExternalModuleDependency
 import org.gradle.api.artifacts.VersionCatalog
@@ -12,8 +13,14 @@ internal object Sdk {
     const val COMPILE = 37
     const val COMPILE_MINOR = 1
     const val TARGET = 36
-    const val MIN = 33
 }
+
+internal val JAVA_VERSION = JavaVersion.VERSION_21
+
+internal val Project.minSdk: Int
+    get() =
+        providers.gradleProperty("pvot.minSdk").orNull?.toInt()
+            ?: error("Set pvot.minSdk in gradle.properties")
 
 internal val Project.libs: VersionCatalog
     get() = extensions.getByType<VersionCatalogsExtension>().named("libs")
@@ -22,3 +29,8 @@ internal fun VersionCatalog.lib(alias: String): Provider<MinimalExternalModuleDe
     findLibrary(alias).orElseThrow {
         IllegalArgumentException("No library '$alias' in libs.versions.toml")
     }
+
+internal fun VersionCatalog.version(alias: String): String =
+    findVersion(alias)
+        .orElseThrow { IllegalArgumentException("No version '$alias' in libs.versions.toml") }
+        .requiredVersion
