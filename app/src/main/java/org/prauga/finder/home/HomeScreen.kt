@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +41,6 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val activity = LocalActivity.current
     val allowNearby =
         rememberPermissionRequest(BluetoothPermissions.REQUIRED) {
             onEvent(HomeEvent.PermissionsChanged)
@@ -58,35 +58,7 @@ fun HomeScreen(
             )
         },
     ) {
-        if (state.bluetooth == AdapterState.OFF) {
-            item {
-                Notice(
-                    title = stringResource(R.string.home_bluetooth_off),
-                    text = stringResource(R.string.home_bluetooth_off_text),
-                    action = stringResource(R.string.home_turn_on),
-                    onAction = {
-                        activity?.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-                    },
-                )
-            }
-        } else if (state.bluetooth == AdapterState.UNAVAILABLE) {
-            item {
-                Notice(
-                    title = stringResource(R.string.home_bluetooth_missing),
-                    text = stringResource(R.string.home_bluetooth_missing_text),
-                )
-            }
-        }
-        if (!state.nearbyAllowed) {
-            item {
-                Notice(
-                    title = stringResource(R.string.home_nearby_needed),
-                    text = stringResource(R.string.permission_summary),
-                    action = stringResource(R.string.allow_nearby),
-                    onAction = allowNearby,
-                )
-            }
-        }
+        notices(state, allowNearby)
         item { ThisPhone(state, onEvent, onOpenSettings) }
         if (state.loaded && state.phones.isEmpty()) {
             item { NoPhones(onAddPhone) }
@@ -203,4 +175,38 @@ private fun Notice(title: String, text: String, action: String? = null, onAction
             }
         }
     }
+}
+
+private fun LazyListScope.notices(state: HomeUiState, allowNearby: () -> Unit) {
+    if (state.bluetooth == AdapterState.OFF) {
+        item { BluetoothOffNotice() }
+    } else if (state.bluetooth == AdapterState.UNAVAILABLE) {
+        item {
+            Notice(
+                title = stringResource(R.string.home_bluetooth_missing),
+                text = stringResource(R.string.home_bluetooth_missing_text),
+            )
+        }
+    }
+    if (!state.nearbyAllowed) {
+        item {
+            Notice(
+                title = stringResource(R.string.home_nearby_needed),
+                text = stringResource(R.string.permission_summary),
+                action = stringResource(R.string.allow_nearby),
+                onAction = allowNearby,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BluetoothOffNotice() {
+    val activity = LocalActivity.current
+    Notice(
+        title = stringResource(R.string.home_bluetooth_off),
+        text = stringResource(R.string.home_bluetooth_off_text),
+        action = stringResource(R.string.home_turn_on),
+        onAction = { activity?.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
+    )
 }

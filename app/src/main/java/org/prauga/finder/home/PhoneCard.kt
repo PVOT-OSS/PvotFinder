@@ -39,27 +39,7 @@ fun PhoneCard(
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
         ) {
             Text(phone.name, style = MaterialTheme.typography.titleLarge)
-            when (val presence = phone.presence) {
-                is Presence.Verified ->
-                    Text(
-                        stringResource(R.string.card_verified, signalText(presence.signal)),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                is Presence.Maybe ->
-                    Text(
-                        stringResource(R.string.card_maybe, signalText(presence.signal)),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                Presence.Away ->
-                    Text(
-                        phone.lastSeen?.let {
-                            stringResource(R.string.card_last_seen, relative(it.seenAtMillis))
-                        } ?: stringResource(R.string.card_not_seen),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-            }
+            PresenceText(phone)
             phone.report?.let { report ->
                 Text(
                     stringResource(
@@ -70,37 +50,71 @@ fun PhoneCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Row(
-                Modifier.fillMaxWidth().padding(top = PvotSpacing.XS),
-                horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
-            ) {
-                if (phone.presence != Presence.Away) {
-                    PvotButton(
-                        stringResource(
-                            if (phone.ringing) R.string.find_stop else R.string.find_ring
-                        ),
-                        if (phone.ringing) onStopSound else onPlaySound,
-                        Modifier.weight(1f),
-                        enabled = !phone.busy,
-                    )
-                }
-                val report = phone.report
-                if (phone.presence == Presence.Away && report != null) {
-                    PvotButton(
-                        stringResource(R.string.open_in_maps),
-                        { openMap(context, report.latitude, report.longitude, phone.name) },
-                        Modifier.weight(1f),
-                        style = PvotButtonStyle.Tonal,
-                    )
-                }
-                PvotButton(
-                    stringResource(R.string.card_details),
-                    onOpen,
-                    Modifier.weight(1f),
-                    style = PvotButtonStyle.Tonal,
-                )
-            }
+            CardActions(phone, onOpen, onPlaySound, onStopSound)
         }
+    }
+}
+
+@Composable
+private fun PresenceText(phone: PhoneItem) {
+    when (val presence = phone.presence) {
+        is Presence.Verified ->
+            Text(
+                stringResource(R.string.card_verified, signalText(presence.signal)),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        is Presence.Maybe ->
+            Text(
+                stringResource(R.string.card_maybe, signalText(presence.signal)),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        Presence.Away ->
+            Text(
+                phone.lastSeen?.let {
+                    stringResource(R.string.card_last_seen, relative(it.seenAtMillis))
+                } ?: stringResource(R.string.card_not_seen),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+    }
+}
+
+@Composable
+private fun CardActions(
+    phone: PhoneItem,
+    onOpen: () -> Unit,
+    onPlaySound: () -> Unit,
+    onStopSound: () -> Unit,
+) {
+    val context = LocalContext.current
+    Row(
+        Modifier.fillMaxWidth().padding(top = PvotSpacing.XS),
+        horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+    ) {
+        if (phone.presence != Presence.Away) {
+            PvotButton(
+                stringResource(if (phone.ringing) R.string.find_stop else R.string.find_ring),
+                if (phone.ringing) onStopSound else onPlaySound,
+                Modifier.weight(1f),
+                enabled = !phone.busy,
+            )
+        }
+        val report = phone.report
+        if (phone.presence == Presence.Away && report != null) {
+            PvotButton(
+                stringResource(R.string.open_in_maps),
+                { openMap(context, report.latitude, report.longitude, phone.name) },
+                Modifier.weight(1f),
+                style = PvotButtonStyle.Tonal,
+            )
+        }
+        PvotButton(
+            stringResource(R.string.card_details),
+            onOpen,
+            Modifier.weight(1f),
+            style = PvotButtonStyle.Tonal,
+        )
     }
 }
 

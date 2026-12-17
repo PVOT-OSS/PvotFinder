@@ -8,6 +8,7 @@ import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -214,38 +215,7 @@ private fun Progress(
         ) {
             when (state) {
                 PairingState.Connecting -> Text(stringResource(R.string.pairing_connecting))
-                is PairingState.Confirming -> {
-                    Text(
-                        stringResource(R.string.pairing_with, state.peerName),
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        state.code.chunked(CODE_GROUP_DIGITS).joinToString(" "),
-                        style = MaterialTheme.typography.displayMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        stringResource(
-                            if (state.waitingForOther) R.string.pairing_waiting_other
-                            else R.string.pairing_compare
-                        ),
-                        textAlign = TextAlign.Center,
-                    )
-                    if (!state.waitingForOther) {
-                        PvotButton(
-                            stringResource(R.string.codes_match),
-                            controller::confirm,
-                            Modifier.fillMaxWidth(),
-                        )
-                    }
-                    PvotButton(
-                        stringResource(R.string.cancel),
-                        controller::cancel,
-                        Modifier.fillMaxWidth(),
-                        style = PvotButtonStyle.Text,
-                    )
-                }
+                is PairingState.Confirming -> Confirming(state, controller)
                 is PairingState.Paired -> {
                     Text(
                         stringResource(R.string.paired_with, state.peerName),
@@ -254,28 +224,57 @@ private fun Progress(
                     )
                     PvotButton(stringResource(R.string.done), onDone, Modifier.fillMaxWidth())
                 }
-                is PairingState.Failed -> {
-                    Text(
-                        stringResource(failureText(state.reason)),
-                        textAlign = TextAlign.Center,
-                    )
-                    if (state.reason == PairingState.Reason.PERMISSION) {
-                        PvotButton(
-                            stringResource(R.string.allow_nearby),
-                            allowNearby,
-                            Modifier.fillMaxWidth(),
-                        )
-                    } else {
-                        PvotButton(
-                            stringResource(R.string.try_again),
-                            retry,
-                            Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
+                is PairingState.Failed -> Failed(state.reason, retry, allowNearby)
                 else -> Unit
             }
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.Confirming(state: PairingState.Confirming, controller: PairingController) {
+    Text(
+        stringResource(R.string.pairing_with, state.peerName),
+        style = MaterialTheme.typography.titleMedium,
+        textAlign = TextAlign.Center,
+    )
+    Text(
+        state.code.chunked(CODE_GROUP_DIGITS).joinToString(" "),
+        style = MaterialTheme.typography.displayMedium,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Text(
+        stringResource(
+            if (state.waitingForOther) R.string.pairing_waiting_other else R.string.pairing_compare
+        ),
+        textAlign = TextAlign.Center,
+    )
+    if (!state.waitingForOther) {
+        PvotButton(
+            stringResource(R.string.codes_match),
+            controller::confirm,
+            Modifier.fillMaxWidth(),
+        )
+    }
+    PvotButton(
+        stringResource(R.string.cancel),
+        controller::cancel,
+        Modifier.fillMaxWidth(),
+        style = PvotButtonStyle.Text,
+    )
+}
+
+@Composable
+private fun ColumnScope.Failed(
+    reason: PairingState.Reason,
+    retry: () -> Unit,
+    allowNearby: () -> Unit,
+) {
+    Text(stringResource(failureText(reason)), textAlign = TextAlign.Center)
+    if (reason == PairingState.Reason.PERMISSION) {
+        PvotButton(stringResource(R.string.allow_nearby), allowNearby, Modifier.fillMaxWidth())
+    } else {
+        PvotButton(stringResource(R.string.try_again), retry, Modifier.fillMaxWidth())
     }
 }
 
