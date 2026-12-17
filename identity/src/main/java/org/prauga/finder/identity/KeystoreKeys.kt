@@ -79,6 +79,7 @@ class SecretBox private constructor(private val key: SecretKey) {
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_SIZE = 12
         private const val TAG_BITS = 128
+        private const val AES_KEY_BITS = 256
 
         fun getOrCreate(alias: String): SecretBox {
             val existing = keyStore().getKey(alias, null) as? SecretKey
@@ -91,7 +92,7 @@ class SecretBox private constructor(private val key: SecretKey) {
                     )
                     .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(256)
+                    .setKeySize(AES_KEY_BITS)
                     .build()
             )
             return SecretBox(generator.generateKey())
