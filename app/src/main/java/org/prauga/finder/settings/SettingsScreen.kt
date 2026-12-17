@@ -61,6 +61,7 @@ fun SettingsScreen(
     onOpenBoards: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -94,7 +95,7 @@ fun SettingsScreen(
             enableReportsAfterLocation = false
         }
 
-    SubScreen(stringResource(R.string.settings), onBack) {
+    SubScreen(stringResource(R.string.settings), onBack, modifier) {
         item {
             PvotListGroup(title = stringResource(R.string.settings_access)) {
                 item {
@@ -341,11 +342,17 @@ private fun AccessRow(
 
 /** Shown before Android's location prompt: what is shared, with whom, and when. */
 @Composable
-fun LocationDisclosure(visible: Boolean, onContinue: () -> Unit, onDismiss: () -> Unit) {
+fun LocationDisclosure(
+    visible: Boolean,
+    onContinue: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     PvotDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.location_disclosure_title),
+        modifier = modifier,
         message = stringResource(R.string.location_disclosure_text),
     ) {
         PvotDialogAction(

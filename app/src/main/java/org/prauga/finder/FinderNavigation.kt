@@ -5,6 +5,7 @@ package org.prauga.finder
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -57,38 +58,16 @@ fun FinderNavigation(container: AppContainer) {
         entryProvider =
             entryProvider {
                 entry<HomeKey> {
-                    val viewModel = viewModel {
-                        HomeViewModel(
-                            container.discovery,
-                            container.findable,
-                            container.reportSettings,
-                            container.identity,
-                            container.finder,
-                            container.reportFetcher,
-                        )
-                    }
-                    val state by viewModel.state.collectAsStateWithLifecycle()
-                    HomeScreen(
-                        state = state,
-                        onEvent = viewModel::onEvent,
+                    HomeRoute(
+                        container,
                         onOpenPhone = { backStack.add(PeerKey(it)) },
                         onAddPhone = { backStack.add(AddPhoneKey) },
                         onOpenSettings = { backStack.add(SettingsKey) },
                     )
                 }
                 entry<SettingsKey> {
-                    val viewModel = viewModel {
-                        SettingsViewModel(
-                            container.discovery,
-                            container.findable,
-                            container.reportSettings,
-                            container.identity,
-                        )
-                    }
-                    val state by viewModel.state.collectAsStateWithLifecycle()
-                    SettingsScreen(
-                        state = state,
-                        onEvent = viewModel::onEvent,
+                    SettingsRoute(
+                        container,
                         onOpenBoards = { backStack.add(BoardsKey) },
                         onOpenDiagnostics = { backStack.add(DiagnosticsKey) },
                         onBack = back,
@@ -118,5 +97,61 @@ fun FinderNavigation(container: AppContainer) {
                     )
                 }
             },
+    )
+}
+
+@Composable
+private fun HomeRoute(
+    container: AppContainer,
+    onOpenPhone: (String) -> Unit,
+    onAddPhone: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: HomeViewModel = viewModel {
+        HomeViewModel(
+            container.discovery,
+            container.findable,
+            container.reportSettings,
+            container.identity,
+            container.finder,
+            container.reportFetcher,
+        )
+    },
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    HomeScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onOpenPhone = onOpenPhone,
+        onAddPhone = onAddPhone,
+        onOpenSettings = onOpenSettings,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun SettingsRoute(
+    container: AppContainer,
+    onOpenBoards: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = viewModel {
+        SettingsViewModel(
+            container.discovery,
+            container.findable,
+            container.reportSettings,
+            container.identity,
+        )
+    },
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    SettingsScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onOpenBoards = onOpenBoards,
+        onOpenDiagnostics = onOpenDiagnostics,
+        onBack = onBack,
+        modifier = modifier,
     )
 }

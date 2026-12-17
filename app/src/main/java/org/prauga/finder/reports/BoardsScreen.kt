@@ -34,7 +34,7 @@ import org.prauga.finder.SubScreen
 
 /** The notice boards this phone posts to and reads from; none until the user adds one. */
 @Composable
-fun BoardsScreen(settings: ReportSettings, onBack: () -> Unit) {
+fun BoardsScreen(settings: ReportSettings, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val boards by settings.boards.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
     var invalid by rememberSaveable { mutableStateOf(false) }
@@ -42,7 +42,7 @@ fun BoardsScreen(settings: ReportSettings, onBack: () -> Unit) {
         if (settings.addBoard(text)) text = "" else invalid = true
     }
 
-    SubScreen(stringResource(R.string.boards), onBack) {
+    SubScreen(stringResource(R.string.boards), onBack, modifier) {
         item {
             Text(
                 stringResource(R.string.boards_intro),

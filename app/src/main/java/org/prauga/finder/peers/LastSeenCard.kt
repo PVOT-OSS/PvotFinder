@@ -35,13 +35,18 @@ import org.prauga.finder.identity.LastSeen
 
 /** Where this phone was when it last heard [peerName], and earlier hours. */
 @Composable
-fun LastSeenCard(identity: IdentityRepository, deviceIdHex: String, peerName: String) {
+fun LastSeenCard(
+    identity: IdentityRepository,
+    deviceIdHex: String,
+    peerName: String,
+    modifier: Modifier = Modifier,
+) {
     val flow = remember(deviceIdHex) { identity.lastSeen(deviceIdHex) }
     val entries by flow.collectAsStateWithLifecycle(emptyList())
     val context = LocalContext.current
     val newest = entries.firstOrNull()
 
-    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
         PvotCard(Modifier.fillMaxWidth()) {
             Column(
                 Modifier.padding(PvotSpacing.L),

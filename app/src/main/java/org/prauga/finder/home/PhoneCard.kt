@@ -28,9 +28,10 @@ fun PhoneCard(
     onOpen: () -> Unit,
     onPlaySound: () -> Unit,
     onStopSound: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    PvotCard(Modifier.fillMaxWidth(), onClick = onOpen) {
+    PvotCard(modifier.fillMaxWidth(), onClick = onOpen) {
         Column(
             Modifier.padding(PvotSpacing.L),
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),

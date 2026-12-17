@@ -37,6 +37,7 @@ fun ReportsCard(
     fetcher: ReportFetcher,
     deviceIdHex: String,
     peerName: String,
+    modifier: Modifier = Modifier,
 ) {
     val flow = remember(deviceIdHex) { identity.reports(deviceIdHex) }
     val reports by flow.collectAsStateWithLifecycle(emptyList())
@@ -44,7 +45,7 @@ fun ReportsCard(
     val context = LocalContext.current
     LaunchedEffect(deviceIdHex) { fetcher.fetch() }
 
-    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
         PvotCard(Modifier.fillMaxWidth()) {
             Column(
                 Modifier.padding(PvotSpacing.L),

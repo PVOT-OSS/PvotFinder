@@ -29,8 +29,14 @@ import org.prauga.finder.rememberElapsedNow
 
 /** Where a paired phone is, and the buttons to verify it and make it ring. */
 @Composable
-fun FindGroup(deviceIdHex: String, nearby: NearbyDevice?, state: FindState?, finder: Finder) {
-    PvotCard(Modifier.fillMaxWidth()) {
+fun FindGroup(
+    deviceIdHex: String,
+    nearby: NearbyDevice?,
+    state: FindState?,
+    finder: Finder,
+    modifier: Modifier = Modifier,
+) {
+    PvotCard(modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(PvotSpacing.L),
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),

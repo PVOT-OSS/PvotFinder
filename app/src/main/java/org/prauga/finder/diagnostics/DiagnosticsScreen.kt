@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -37,7 +38,12 @@ private fun DiagnosticEvent.line(): String =
     listOfNotNull(time(), kind.name, message, detail).joinToString("  ")
 
 @Composable
-fun DiagnosticsScreen(discovery: DiscoveryController, log: DiagnosticsLog, onBack: () -> Unit) {
+fun DiagnosticsScreen(
+    discovery: DiscoveryController,
+    log: DiagnosticsLog,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val status by discovery.status.collectAsStateWithLifecycle()
     val events by log.events.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -46,6 +52,7 @@ fun DiagnosticsScreen(discovery: DiscoveryController, log: DiagnosticsLog, onBac
     SubScreen(
         title = stringResource(R.string.diagnostics),
         onBack = onBack,
+        modifier = modifier,
         actions = {
             PvotTopBarAction(
                 painterResource(R.drawable.ic_copy),

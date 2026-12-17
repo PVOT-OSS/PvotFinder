@@ -38,6 +38,7 @@ fun HomeScreen(
     onOpenPhone: (String) -> Unit,
     onAddPhone: () -> Unit,
     onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val activity = LocalActivity.current
     val allowNearby =
@@ -48,6 +49,7 @@ fun HomeScreen(
     SubScreen(
         title = stringResource(R.string.app_name),
         onBack = null,
+        modifier = modifier,
         actions = {
             PvotTopBarAction(
                 painterResource(R.drawable.ic_settings),

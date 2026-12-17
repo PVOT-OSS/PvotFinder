@@ -41,6 +41,7 @@ fun PeerScreen(
     fetcher: ReportFetcher,
     deviceIdHex: String,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val peers by identity.peers.collectAsStateWithLifecycle(null)
     val nearbyList by discovery.nearby.collectAsStateWithLifecycle()
@@ -52,7 +53,7 @@ fun PeerScreen(
     var removing by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
-    SubScreen(peer?.name ?: stringResource(R.string.device), onBack) {
+    SubScreen(peer?.name ?: stringResource(R.string.device), onBack, modifier) {
         if (peer == null) return@SubScreen
         item { FindGroup(deviceIdHex, nearby, findStates[deviceIdHex], finder) }
         item { LastSeenCard(identity, deviceIdHex, peer.name) }
@@ -145,12 +146,14 @@ fun NameDialog(
     initial: String,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var text by remember(visible, initial) { mutableStateOf(initial) }
     PvotDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = title,
+        modifier = modifier,
         content = {
             PvotTextField(
                 value = text,

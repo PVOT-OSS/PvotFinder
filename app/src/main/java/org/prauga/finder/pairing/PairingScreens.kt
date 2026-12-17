@@ -42,8 +42,13 @@ import org.prauga.finder.common.hasPermissions
 import org.prauga.finder.common.rememberPermissionRequest
 
 @Composable
-fun AddPhoneScreen(onShowCode: () -> Unit, onScanCode: () -> Unit, onBack: () -> Unit) {
-    SubScreen(stringResource(R.string.add_phone), onBack) {
+fun AddPhoneScreen(
+    onShowCode: () -> Unit,
+    onScanCode: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SubScreen(stringResource(R.string.add_phone), onBack, modifier) {
         item {
             PvotCard(Modifier.fillMaxWidth()) {
                 Column(
@@ -77,7 +82,12 @@ fun AddPhoneScreen(onShowCode: () -> Unit, onScanCode: () -> Unit, onBack: () ->
 }
 
 @Composable
-fun ShowCodeScreen(controller: PairingController, onDone: () -> Unit, onBack: () -> Unit) {
+fun ShowCodeScreen(
+    controller: PairingController,
+    onDone: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by controller.state.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     val allowNearby =
@@ -90,7 +100,7 @@ fun ShowCodeScreen(controller: PairingController, onDone: () -> Unit, onBack: ()
             controller.cancel()
         }
     }
-    SubScreen(stringResource(R.string.show_code), onBack) {
+    SubScreen(stringResource(R.string.show_code), onBack, modifier) {
         item {
             when (val s = state) {
                 is PairingState.Showing -> ShowingCode(s)
@@ -103,7 +113,12 @@ fun ShowCodeScreen(controller: PairingController, onDone: () -> Unit, onBack: ()
 }
 
 @Composable
-fun ScanCodeScreen(controller: PairingController, onDone: () -> Unit, onBack: () -> Unit) {
+fun ScanCodeScreen(
+    controller: PairingController,
+    onDone: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var cameraAllowed by remember { mutableStateOf(context.hasPermissions(CAMERA)) }
@@ -119,7 +134,7 @@ fun ScanCodeScreen(controller: PairingController, onDone: () -> Unit, onBack: ()
         if (!cameraAllowed) askCamera()
     }
     DisposableEffect(Unit) { onDispose { controller.cancel() } }
-    SubScreen(stringResource(R.string.scan_code), onBack) {
+    SubScreen(stringResource(R.string.scan_code), onBack, modifier) {
         item {
             when (val s = state) {
                 PairingState.Idle ->

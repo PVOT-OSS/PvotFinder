@@ -18,6 +18,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import com.prauga.pvot.designsystem.components.PvotScreen
 import com.prauga.pvot.designsystem.components.PvotScreenDefaults
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
@@ -28,6 +29,7 @@ import com.prauga.pvot.designsystem.theme.PvotSpacing
 fun SubScreen(
     title: String,
     onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(PvotSpacing.M),
     content: LazyListScope.() -> Unit,
@@ -38,7 +40,8 @@ fun SubScreen(
     }
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     PvotScreenScaffold(
-        topBar = { PvotTopBar(title, onBack = onBack, compact = compact, actions = actions) }
+        modifier = modifier,
+        topBar = { PvotTopBar(title, onBack = onBack, compact = compact, actions = actions) },
     ) { padding ->
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             PvotScreen(
