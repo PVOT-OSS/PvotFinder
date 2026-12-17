@@ -24,6 +24,7 @@ import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import kotlin.time.Duration.Companion.seconds
 import org.prauga.finder.R
 import org.prauga.finder.identity.IdentityRepository
 import org.prauga.finder.identity.Report
@@ -91,7 +92,8 @@ fun ReportsCard(
                 reports.forEach { report ->
                     item {
                         PvotListRow(
-                            title = time(context, report.takenAtSeconds * 1_000),
+                            title =
+                                time(context, report.takenAtSeconds.seconds.inWholeMilliseconds),
                             supportingText = describe(report),
                             onClick = {
                                 openMap(context, report.latitude, report.longitude, peerName)

@@ -36,6 +36,7 @@ import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
 import com.prauga.pvot.designsystem.components.list.PvotSwitchRow
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import kotlin.time.Duration.Companion.milliseconds
 import org.prauga.finder.BuildConfig
 import org.prauga.finder.R
 import org.prauga.finder.SubScreen
@@ -46,7 +47,10 @@ import org.prauga.finder.common.hasPermissions
 import org.prauga.finder.common.rememberPermissionRequest
 import org.prauga.finder.peers.NameDialog
 
-private val timeoutOptions = listOf(10_000L, 30_000L, 60_000L)
+private const val FORGET_SHORT_MILLIS = 10_000L
+private const val FORGET_MEDIUM_MILLIS = 30_000L
+private const val FORGET_LONG_MILLIS = 60_000L
+private val timeoutOptions = listOf(FORGET_SHORT_MILLIS, FORGET_MEDIUM_MILLIS, FORGET_LONG_MILLIS)
 private val LOCATION =
     arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 private val NOTIFICATIONS = arrayOf(Manifest.permission.POST_NOTIFICATIONS)
@@ -161,7 +165,10 @@ fun SettingsScreen(
                     PvotSegmentedControl(
                         options =
                             timeoutOptions.map {
-                                stringResource(R.string.seconds_short, (it / 1_000).toInt())
+                                stringResource(
+                                    R.string.seconds_short,
+                                    it.milliseconds.inWholeSeconds,
+                                )
                             },
                         selectedIndex =
                             timeoutOptions.indexOf(state.timeoutMillis).coerceAtLeast(0),

@@ -34,6 +34,8 @@ import com.prauga.pvot.designsystem.components.button.PvotButton
 import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.theme.PvotShapes
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.prauga.finder.R
 import org.prauga.finder.SubScreen
@@ -166,14 +168,16 @@ fun ScanCodeScreen(
 
 @Composable
 private fun ShowingCode(state: PairingState.Showing) {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1_000) }
+    var now by remember {
+        mutableLongStateOf(System.currentTimeMillis().milliseconds.inWholeSeconds)
+    }
     LaunchedEffect(state.expiresAtSeconds) {
         while (true) {
-            now = System.currentTimeMillis() / 1_000
-            delay(1_000)
+            now = System.currentTimeMillis().milliseconds.inWholeSeconds
+            delay(1.seconds)
         }
     }
-    val left = (state.expiresAtSeconds - now).coerceAtLeast(0)
+    val left = (state.expiresAtSeconds - now).coerceAtLeast(0).seconds
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -182,10 +186,12 @@ private fun ShowingCode(state: PairingState.Showing) {
         QrCode(
             state.qrText,
             stringResource(R.string.qr_description),
-            Modifier.fillMaxWidth(0.85f).aspectRatio(1f).clip(PvotShapes.Card),
+            Modifier.fillMaxWidth(QR_WIDTH_FRACTION).aspectRatio(1f).clip(PvotShapes.Card),
         )
         Text(
-            stringResource(R.string.code_expires, left / 60, left % 60),
+            left.toComponents { minutes, seconds, _ ->
+                stringResource(R.string.code_expires, minutes, seconds)
+            },
             style = MaterialTheme.typography.titleMedium,
         )
         Message(stringResource(R.string.show_hint))
@@ -215,7 +221,7 @@ private fun Progress(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        state.code.chunked(3).joinToString(" "),
+                        state.code.chunked(CODE_GROUP_DIGITS).joinToString(" "),
                         style = MaterialTheme.typography.displayMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -298,3 +304,8 @@ private fun failureText(reason: PairingState.Reason): Int =
     }
 
 private val CAMERA = arrayOf(Manifest.permission.CAMERA)
+
+private const val QR_WIDTH_FRACTION = 0.85f
+
+/** The confirmation code is shown as two groups of three digits. */
+private const val CODE_GROUP_DIGITS = 3

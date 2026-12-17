@@ -146,7 +146,7 @@ internal fun openMap(context: Context, latitude: Double, longitude: Double, labe
     val uri = "geo:$lat,$lon?q=$lat,$lon(${Uri.encode(label)})".toUri()
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-    } catch (e: ActivityNotFoundException) {
+    } catch (_: ActivityNotFoundException) {
         val web = "https://www.openstreetmap.org/?mlat=$lat&mlon=$lon#map=17/$lat/$lon"
         context.startActivity(Intent(Intent.ACTION_VIEW, web.toUri()))
     }

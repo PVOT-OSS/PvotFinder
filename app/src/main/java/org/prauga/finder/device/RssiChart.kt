@@ -20,6 +20,9 @@ import org.prauga.finder.bluetooth.RssiSample
 
 private const val MIN_DBM = -100f
 private const val MAX_DBM = -20f
+private const val GRID_LOW_DBM = -90
+private const val GRID_HIGH_DBM = -50
+private const val GRID_STEP_DB = 20
 
 /**
  * RSSI over the last [windowMillis] up to [now], stronger signal higher, clamped to -100..-20 dBm.
@@ -36,7 +39,7 @@ fun RssiChart(
     val grid = MaterialTheme.colorScheme.outlineVariant
     Canvas(modifier.semantics { contentDescription = description }) {
         val stroke = 1.dp.toPx()
-        for (dbm in listOf(-90f, -70f, -50f)) {
+        for (dbm in GRID_LOW_DBM..GRID_HIGH_DBM step GRID_STEP_DB) {
             val y = size.height * (MAX_DBM - dbm) / (MAX_DBM - MIN_DBM)
             drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = stroke)
         }

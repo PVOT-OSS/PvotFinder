@@ -19,8 +19,10 @@ import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.button.PvotButton
 import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import kotlin.time.Duration.Companion.seconds
 import org.prauga.finder.R
 import org.prauga.finder.peers.openMap
+import org.prauga.finder.peers.time
 
 @Composable
 fun PhoneCard(
@@ -62,13 +64,7 @@ fun PhoneCard(
                 Text(
                     stringResource(
                         R.string.card_reported,
-                        DateUtils.formatDateTime(
-                            context,
-                            report.takenAtSeconds * 1_000,
-                            DateUtils.FORMAT_SHOW_TIME or
-                                DateUtils.FORMAT_SHOW_DATE or
-                                DateUtils.FORMAT_ABBREV_MONTH,
-                        ),
+                        time(context, report.takenAtSeconds.seconds.inWholeMilliseconds),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
