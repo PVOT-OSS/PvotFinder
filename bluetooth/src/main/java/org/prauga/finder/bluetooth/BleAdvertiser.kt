@@ -113,7 +113,7 @@ class AndroidBleAdvertiser(
         _state.value = AdvertiserState.Starting(payload)
         try {
             advertiser.startAdvertising(settings, data, cb)
-        } catch (e: SecurityException) {
+        } catch (_: SecurityException) {
             callback = null
             fail(AdvertiseError.PERMISSION_DENIED)
         }
@@ -128,9 +128,9 @@ class AndroidBleAdvertiser(
                 if (permissions.current().canAdvertise) {
                     adapter?.bluetoothLeAdvertiser?.stopAdvertising(cb)
                 }
-            } catch (e: SecurityException) {
+            } catch (_: SecurityException) {
                 log.add(DiagnosticEvent.Kind.ERROR, "Stopping advertising was not permitted")
-            } catch (e: IllegalStateException) {
+            } catch (_: IllegalStateException) {
                 log.add(DiagnosticEvent.Kind.ERROR, "Bluetooth was off when advertising stopped")
             }
             log.add(DiagnosticEvent.Kind.ADVERTISER, "Advertising stopped")

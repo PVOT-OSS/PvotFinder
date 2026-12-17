@@ -52,7 +52,7 @@ class DiscoveryController(
     private val advertisedId: suspend (unixSeconds: Long) -> TemporaryId? = {
         TemporaryId.random()
     },
-    private val wallSeconds: () -> Long = { System.currentTimeMillis() / 1_000 },
+    private val wallSeconds: () -> Long = { System.currentTimeMillis() / MILLIS_PER_SECOND },
     private val tickMillis: Long = 1_000,
 ) {
     /** Maps received identifiers to paired phones; set by whoever knows the peers. */
@@ -91,7 +91,19 @@ class DiscoveryController(
                     scan,
                 )
             }
-            .stateIn(scope, SharingStarted.Eagerly, snapshot())
+            .stateIn(
+                scope,
+                SharingStarted.Eagerly,
+                DiscoveryStatus(
+                    adapter.value,
+                    permissions.value,
+                    foreground.value,
+                    wantAdvertising.value,
+                    wantScanning.value,
+                    advertiser.state.value,
+                    scanner.state.value,
+                ),
+            )
 
     init {
         scope.launch {
@@ -143,11 +155,7 @@ class DiscoveryController(
     fun refreshPermissions() {
         val current = permissionSource()
         if (current != permissions.value) {
-            log.add(
-                DiagnosticEvent.Kind.PERMISSION,
-                "Scan ${grant(current.canScan)}, advertise ${grant(current.canAdvertise)}, " +
-                    "connect ${grant(current.canConnect)}",
-            )
+            log.add(DiagnosticEvent.Kind.PERMISSION, current.summary())
         }
         permissions.value = current
         reconcile()
@@ -199,7 +207,7 @@ class DiscoveryController(
             advertiser.start(AdvertisementPayload(id))
             rotationJob?.cancel()
             rotationJob = scope.launch {
-                delay(RotatingId.secondsLeft(now) * 1_000 + ROTATION_MARGIN_MILLIS)
+                delay(RotatingId.secondsLeft(now) * MILLIS_PER_SECOND + ROTATION_MARGIN_MILLIS)
                 if (advertisingAllowed()) {
                     log.add(DiagnosticEvent.Kind.ADVERTISER, "New period, new identifier")
                     advertiser.stop()
@@ -233,22 +241,15 @@ class DiscoveryController(
         _nearby.value = tracker.snapshot()
     }
 
-    private fun snapshot() =
-        DiscoveryStatus(
-            adapter.value,
-            permissions.value,
-            foreground.value,
-            wantAdvertising.value,
-            wantScanning.value,
-            advertiser.state.value,
-            scanner.state.value,
-        )
-
-    private fun grant(granted: Boolean) = if (granted) "granted" else "denied"
-
     companion object {
         const val DEFAULT_TIMEOUT_MILLIS = 30_000L
         private const val SIGHTING_LOG_MILLIS = 2_000L
         private const val ROTATION_MARGIN_MILLIS = 500L
+        private const val MILLIS_PER_SECOND = 1_000L
     }
+}
+
+private fun PermissionState.summary(): String {
+    fun grant(granted: Boolean) = if (granted) "granted" else "denied"
+    return "Scan ${grant(canScan)}, advertise ${grant(canAdvertise)}, connect ${grant(canConnect)}"
 }

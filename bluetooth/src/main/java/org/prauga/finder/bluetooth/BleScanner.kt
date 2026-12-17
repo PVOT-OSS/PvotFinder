@@ -114,7 +114,10 @@ class AndroidBleScanner(
         val wait = guard.delayBeforeStart(elapsedClock())
         if (wait > 0) {
             _state.value = ScannerState.Waiting(elapsedClock() + wait)
-            log.add(DiagnosticEvent.Kind.SCANNER, "Scan held back ${wait / 1000 + 1} s")
+            log.add(
+                DiagnosticEvent.Kind.SCANNER,
+                "Scan held back ${wait / MILLIS_PER_SECOND + 1} s",
+            )
             pendingStart = scope.launch {
                 delay(wait)
                 pendingStart = null
@@ -158,7 +161,7 @@ class AndroidBleScanner(
             scanner.startScan(filters, settings, cb)
             _state.value = ScannerState.Scanning
             log.add(DiagnosticEvent.Kind.SCANNER, "Scanning started")
-        } catch (e: SecurityException) {
+        } catch (_: SecurityException) {
             callback = null
             fail(ScanError.PERMISSION_DENIED)
         }
@@ -173,9 +176,9 @@ class AndroidBleScanner(
         if (cb != null) {
             try {
                 if (permissions.current().canScan) adapter?.bluetoothLeScanner?.stopScan(cb)
-            } catch (e: SecurityException) {
+            } catch (_: SecurityException) {
                 log.add(DiagnosticEvent.Kind.ERROR, "Stopping the scan was not permitted")
-            } catch (e: IllegalStateException) {
+            } catch (_: IllegalStateException) {
                 log.add(DiagnosticEvent.Kind.ERROR, "Bluetooth was off when the scan stopped")
             }
             log.add(DiagnosticEvent.Kind.SCANNER, "Scanning stopped")
@@ -216,3 +219,5 @@ class AndroidBleScanner(
         log.add(DiagnosticEvent.Kind.ERROR, "Scanning failed: $error")
     }
 }
+
+private const val MILLIS_PER_SECOND = 1_000
