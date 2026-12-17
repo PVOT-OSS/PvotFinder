@@ -35,14 +35,14 @@ object SelfReport {
     const val INTERVAL_SECONDS = 30 * 60L
     const val KEEP_SECONDS = 7 * 24 * 60 * 60L
 
-    private const val VERSION: Byte = 1
     private const val PLAINTEXT_SIZE = 16
     private const val NONCE_SIZE = 12
-    const val SIZE = NONCE_SIZE + PLAINTEXT_SIZE + 16
+    private const val TAG_SIZE = 16
+    const val SIZE = NONCE_SIZE + PLAINTEXT_SIZE + TAG_SIZE
     private val LABEL = "PvotFinder self v1".toByteArray(Charsets.US_ASCII)
 
     fun tag(beaconSecret: ByteArray, period: Long): ByteArray =
-        hmac(seed(beaconSecret, period), "tag".toByteArray()).copyOf(16)
+        hmac(seed(beaconSecret, period), "tag".toByteArray()).copyOf(TAG_SIZE)
 
     fun seal(
         beaconSecret: ByteArray,
@@ -58,8 +58,8 @@ object SelfReport {
             SecretKeySpec(hmac(seed, "key".toByteArray()), "ChaCha20"),
             IvParameterSpec(nonce),
         )
-        cipher.updateAAD(hmac(seed, "tag".toByteArray()).copyOf(16))
-        return nonce + cipher.doFinal(encode(location))
+        cipher.updateAAD(hmac(seed, "tag".toByteArray()).copyOf(TAG_SIZE))
+        return nonce + cipher.doFinal(LocationCodec.encode(location))
     }
 
     /** Null when [report] was not made with [beaconSecret] for [period], or is damaged. */
@@ -73,9 +73,9 @@ object SelfReport {
                 SecretKeySpec(hmac(seed, "key".toByteArray()), "ChaCha20"),
                 IvParameterSpec(report.copyOf(NONCE_SIZE)),
             )
-            cipher.updateAAD(hmac(seed, "tag".toByteArray()).copyOf(16))
-            decode(cipher.doFinal(report, NONCE_SIZE, report.size - NONCE_SIZE))
-        } catch (e: GeneralSecurityException) {
+            cipher.updateAAD(hmac(seed, "tag".toByteArray()).copyOf(TAG_SIZE))
+            LocationCodec.decode(cipher.doFinal(report, NONCE_SIZE, report.size - NONCE_SIZE))
+        } catch (_: GeneralSecurityException) {
             null
         }
     }
@@ -116,51 +116,27 @@ object SelfReport {
         tagPeriods: Map<String, Long>,
         event: Event,
     ): ReportedLocation? {
-        if (event.kind != KIND) return null
-        val period = event.tagValues(TAG).firstNotNullOfOrNull { tagPeriods[it] } ?: return null
-        val report =
-            try {
-                Base64.getDecoder().decode(event.content)
-            } catch (e: IllegalArgumentException) {
-                return null
-            }
-        return open(beaconSecret, period, report)
+        val period =
+            event
+                .takeIf { it.kind == KIND }
+                ?.tagValues(TAG)
+                ?.firstNotNullOfOrNull { tagPeriods[it] }
+        val report = period?.let { base64OrNull(event.content) }
+        return if (period != null && report != null) open(beaconSecret, period, report) else null
     }
 
     private fun seed(beaconSecret: ByteArray, period: Long): ByteArray {
-        require(period in 0..0xFFFF_FFFFL)
-        return hmac(beaconSecret, LABEL + ByteBuffer.allocate(4).putInt(period.toInt()).array())
-    }
-
-    private fun encode(location: ReportedLocation): ByteArray =
-        ByteBuffer.allocate(PLAINTEXT_SIZE)
-            .put(VERSION)
-            .putInt((location.latitude * 1e7).roundToInt())
-            .putInt((location.longitude * 1e7).roundToInt())
-            .putShort(location.accuracyMetres.coerceIn(0, 0xFFFF).toShort())
-            .putInt(location.takenAtSeconds.coerceIn(0, 0xFFFF_FFFFL).toInt())
-            .put((location.batteryPercent?.coerceIn(0, 100) ?: 0xFF).toByte())
-            .array()
-
-    private fun decode(bytes: ByteArray): ReportedLocation? {
-        if (bytes.size != PLAINTEXT_SIZE || bytes[0] != VERSION) return null
-        val buffer = ByteBuffer.wrap(bytes, 1, PLAINTEXT_SIZE - 1)
-        val latitude = buffer.getInt() / 1e7
-        val longitude = buffer.getInt() / 1e7
-        if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
-        return ReportedLocation(
-            latitude = latitude,
-            longitude = longitude,
-            accuracyMetres = buffer.getShort().toInt() and 0xFFFF,
-            takenAtSeconds = buffer.getInt().toLong() and 0xFFFF_FFFFL,
-            batteryPercent = (buffer.get().toInt() and 0xFF).takeIf { it <= 100 },
+        require(period in 0..UInt.MAX_VALUE.toLong())
+        return hmac(
+            beaconSecret,
+            LABEL + ByteBuffer.allocate(Int.SIZE_BYTES).putInt(period.toInt()).array(),
         )
     }
 
     private fun cipher(): Cipher =
         try {
             Cipher.getInstance("ChaCha20-Poly1305")
-        } catch (e: GeneralSecurityException) {
+        } catch (_: GeneralSecurityException) {
             Cipher.getInstance("ChaCha20/Poly1305/NoPadding")
         }
 
@@ -169,6 +145,54 @@ object SelfReport {
             init(SecretKeySpec(key, "HmacSHA256"))
             doFinal(data)
         }
-
-    private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
 }
+
+/**
+ * The 16-byte plaintext: version, latitude and longitude in 1e-7 degrees, accuracy, time, battery.
+ */
+private object LocationCodec {
+    private const val VERSION: Byte = 1
+    private const val SIZE = 16
+    private const val DEGREE_SCALE = 1e7
+    private const val MAX_LATITUDE = 90.0
+    private const val MAX_LONGITUDE = 180.0
+    private const val FULL_BATTERY = 100
+    private const val UNKNOWN_BATTERY = 0xFF
+
+    fun encode(location: ReportedLocation): ByteArray =
+        ByteBuffer.allocate(SIZE)
+            .put(VERSION)
+            .putInt((location.latitude * DEGREE_SCALE).roundToInt())
+            .putInt((location.longitude * DEGREE_SCALE).roundToInt())
+            .putShort(location.accuracyMetres.coerceIn(0, UShort.MAX_VALUE.toInt()).toShort())
+            .putInt(location.takenAtSeconds.coerceIn(0, UInt.MAX_VALUE.toLong()).toInt())
+            .put((location.batteryPercent?.coerceIn(0, FULL_BATTERY) ?: UNKNOWN_BATTERY).toByte())
+            .array()
+
+    fun decode(bytes: ByteArray): ReportedLocation? {
+        if (bytes.size != SIZE || bytes[0] != VERSION) return null
+        val buffer = ByteBuffer.wrap(bytes, 1, SIZE - 1)
+        val latitude = buffer.getInt() / DEGREE_SCALE
+        val longitude = buffer.getInt() / DEGREE_SCALE
+        val location =
+            ReportedLocation(
+                latitude = latitude,
+                longitude = longitude,
+                accuracyMetres = buffer.getShort().toUShort().toInt(),
+                takenAtSeconds = buffer.getInt().toUInt().toLong(),
+                batteryPercent = buffer.get().toUByte().toInt().takeIf { it <= FULL_BATTERY },
+            )
+        val valid =
+            latitude in -MAX_LATITUDE..MAX_LATITUDE && longitude in -MAX_LONGITUDE..MAX_LONGITUDE
+        return location.takeIf { valid }
+    }
+}
+
+private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
+
+private fun base64OrNull(text: String): ByteArray? =
+    try {
+        Base64.getDecoder().decode(text)
+    } catch (_: IllegalArgumentException) {
+        null
+    }
