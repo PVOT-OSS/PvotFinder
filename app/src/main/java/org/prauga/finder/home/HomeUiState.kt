@@ -32,10 +32,13 @@ enum class Signal {
     WEAK;
 
     companion object {
+        private const val STRONG_DBM = -60
+        private const val MEDIUM_DBM = -75
+
         fun of(rssi: Int): Signal =
             when {
-                rssi >= -60 -> STRONG
-                rssi >= -75 -> MEDIUM
+                rssi >= STRONG_DBM -> STRONG
+                rssi >= MEDIUM_DBM -> MEDIUM
                 else -> WEAK
             }
     }

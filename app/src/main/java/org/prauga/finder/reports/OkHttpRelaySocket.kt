@@ -30,7 +30,7 @@ class OkHttpRelaySocket private constructor() : RelaySocket {
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                webSocket.close(1000, null)
+                webSocket.close(NORMAL_CLOSURE, null)
                 incoming.close(IOException("Closed: $code"))
             }
 
@@ -48,11 +48,13 @@ class OkHttpRelaySocket private constructor() : RelaySocket {
     override suspend fun receive(): String = incoming.receive()
 
     override fun close() {
-        socket?.close(1000, null)
+        socket?.close(NORMAL_CLOSURE, null)
         incoming.close()
     }
 
     companion object {
+        private const val NORMAL_CLOSURE = 1000
+
         suspend fun connect(client: OkHttpClient, url: String): OkHttpRelaySocket {
             val socket = OkHttpRelaySocket()
             socket.socket = client.newWebSocket(Request.Builder().url(url).build(), socket.listener)

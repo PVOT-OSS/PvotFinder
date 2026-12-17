@@ -4,8 +4,10 @@
 package org.prauga.finder.finding
 
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -33,7 +35,9 @@ class FindingHost(
     private val newServer: () -> GattMessageServer,
     private val ringer: Ringer,
     private val log: DiagnosticsLog,
-    private val wallSeconds: () -> Long = { System.currentTimeMillis() / 1_000 },
+    private val wallSeconds: () -> Long = {
+        System.currentTimeMillis().milliseconds.inWholeSeconds
+    },
 ) {
     private var server: GattMessageServer? = null
     private var acceptJob: Job? = null
@@ -69,7 +73,7 @@ class FindingHost(
                 val link =
                     try {
                         gattServer.accept()
-                    } catch (e: Exception) {
+                    } catch (_: ClosedReceiveChannelException) {
                         break
                     }
                 launch { serve(link) }
@@ -112,7 +116,7 @@ class FindingHost(
         } catch (e: FindingException) {
             log.add(DiagnosticEvent.Kind.REJECTED, "Finding session refused: ${e.message}")
         } catch (e: IOException) {
-            log.add(DiagnosticEvent.Kind.ADVERTISER, "Finding session ended")
+            log.add(DiagnosticEvent.Kind.ADVERTISER, "Finding session ended", e.message)
         } finally {
             link.close()
         }

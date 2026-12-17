@@ -27,13 +27,19 @@ class LastSeenRecorder(
                 val now = wallMillis()
                 for (device in devices) {
                     val key = device.key as? NearbyKey.Peer ?: continue
-                    val previous = lastRecorded[key.deviceIdHex]
-                    if (previous != null && now - previous < INTERVAL_MILLIS) continue
-                    lastRecorded[key.deviceIdHex] = now
-                    scope.launch { record(key.deviceIdHex, device.rssi, now) }
+                    if (due(key.deviceIdHex, now)) {
+                        scope.launch { record(key.deviceIdHex, device.rssi, now) }
+                    }
                 }
             }
         }
+    }
+
+    private fun due(deviceIdHex: String, now: Long): Boolean {
+        val previous = lastRecorded[deviceIdHex]
+        if (previous != null && now - previous < INTERVAL_MILLIS) return false
+        lastRecorded[deviceIdHex] = now
+        return true
     }
 
     private suspend fun record(deviceIdHex: String, rssi: Int, at: Long) {

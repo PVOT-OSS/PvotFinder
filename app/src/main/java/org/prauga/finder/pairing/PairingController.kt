@@ -4,6 +4,7 @@
 package org.prauga.finder.pairing
 
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -59,7 +60,7 @@ class PairingController(
     private val log: DiagnosticsLog,
     private val permissions: () -> PermissionState,
     private val appVersion: String,
-    private val nowSeconds: () -> Long = { System.currentTimeMillis() / 1_000 },
+    private val nowSeconds: () -> Long = { System.currentTimeMillis().milliseconds.inWholeSeconds },
 ) {
     private val _state = MutableStateFlow<PairingState>(PairingState.Idle)
     val state: StateFlow<PairingState> = _state.asStateFlow()
@@ -130,7 +131,8 @@ class PairingController(
             } catch (e: IOException) {
                 log.add(DiagnosticEvent.Kind.ERROR, "Pairing connect: ${e.message}")
                 return@start fail(PairingState.Reason.BLUETOOTH)
-            } catch (e: TimeoutCancellationException) {
+            } catch (_: TimeoutCancellationException) {
+                log.add(DiagnosticEvent.Kind.ERROR, "Pairing connect timed out")
                 return@start fail(PairingState.Reason.BLUETOOTH)
             }
         val failure =

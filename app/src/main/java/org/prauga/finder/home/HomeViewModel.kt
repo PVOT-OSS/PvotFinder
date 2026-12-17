@@ -64,7 +64,11 @@ class HomeViewModel(
                     loaded = true,
                 )
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                HomeUiState(),
+            )
 
     init {
         fetcher.fetch()
@@ -128,3 +132,6 @@ class HomeViewModel(
 
     private data class Settings(val findable: Boolean, val reportsOnline: Boolean, val boards: Int)
 }
+
+/** Keeps the state through a configuration change without holding it in the background. */
+private const val STOP_TIMEOUT_MILLIS = 5_000L

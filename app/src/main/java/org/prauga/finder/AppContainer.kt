@@ -56,7 +56,7 @@ class AppContainer(context: Context) {
             },
         )
 
-    private val peerIds = PeerIds(identity).also { it.start(scope) }
+    private val peerIds = PeerIds(identity).apply { start(scope) }
 
     val discovery =
         DiscoveryController(

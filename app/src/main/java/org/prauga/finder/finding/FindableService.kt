@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import org.prauga.finder.FinderApplication
 import org.prauga.finder.MainActivity
 import org.prauga.finder.R
+import org.prauga.finder.bluetooth.DiagnosticEvent
 
 /**
  * Keeps this phone advertising and answering its paired phones while no screen of the app is shown.
@@ -42,6 +43,10 @@ class FindableService : Service() {
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), types)
         } catch (e: SecurityException) {
+            container.diagnostics.add(
+                DiagnosticEvent.Kind.ERROR,
+                "Findable service not started: ${e.message}",
+            )
             stopSelf()
             return START_NOT_STICKY
         }

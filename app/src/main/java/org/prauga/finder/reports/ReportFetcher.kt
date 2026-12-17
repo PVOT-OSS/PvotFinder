@@ -54,51 +54,16 @@ class ReportFetcher(
             val since = now - SelfReport.KEEP_SECONDS
             val peers =
                 identity.peerSecrets().map { (id, secret) ->
-                    Triple(id, secret, SelfReport.tags(secret, since, now))
+                    PeerTags(id, secret, SelfReport.tags(secret, since, now))
                 }
             var reached = 0
             var added = 0
             for (board in boards) {
-                try {
-                    withTimeout(TIMEOUT_MILLIS) {
-                        val client = RelayClient(OkHttpRelaySocket.connect(http, board))
-                        try {
-                            for ((id, secret, tags) in peers) {
-                                for (batch in tags.keys.chunked(BATCH)) {
-                                    for (event in client.query(SelfReport.filter(batch, since))) {
-                                        val location =
-                                            SelfReport.open(secret, tags, event) ?: continue
-                                        val new =
-                                            identity.addReport(
-                                                id,
-                                                Report(
-                                                    event.id,
-                                                    location.latitude,
-                                                    location.longitude,
-                                                    location.accuracyMetres,
-                                                    location.takenAtSeconds,
-                                                    location.batteryPercent,
-                                                ),
-                                                now,
-                                            )
-                                        if (new) added++
-                                    }
-                                }
-                            }
-                            reached++
-                        } finally {
-                            client.close()
-                        }
-                    }
-                } catch (e: IOException) {
-                    log.add(DiagnosticEvent.Kind.ERROR, "Board unreachable: ${e.message}")
-                } catch (e: RelayException) {
-                    log.add(DiagnosticEvent.Kind.ERROR, "Board refused: ${e.message}")
-                } catch (e: TimeoutCancellationException) {
-                    log.add(DiagnosticEvent.Kind.ERROR, "Board timed out")
-                }
+                val fromBoard = fetchFrom(board, peers, since, now) ?: continue
+                reached++
+                added += fromBoard
             }
-            peers.forEach { it.second.fill(0) }
+            peers.forEach { it.secret.fill(0) }
             log.add(
                 DiagnosticEvent.Kind.SCANNER,
                 "Fetched reports from $reached of ${boards.size} boards",
@@ -106,6 +71,64 @@ class ReportFetcher(
             _state.value = FetchState.Done(reached, boards.size, added)
         }
     }
+
+    /** The number of new reports [board] had, or null when it could not be asked. */
+    private suspend fun fetchFrom(
+        board: String,
+        peers: List<PeerTags>,
+        since: Long,
+        now: Long,
+    ): Int? =
+        try {
+            withTimeout(TIMEOUT_MILLIS) {
+                val client = RelayClient(OkHttpRelaySocket.connect(http, board))
+                try {
+                    peers.sumOf { peer -> fetchPeer(client, peer, since, now) }
+                } finally {
+                    client.close()
+                }
+            }
+        } catch (e: IOException) {
+            log.add(DiagnosticEvent.Kind.ERROR, "Board unreachable: ${e.message}")
+            null
+        } catch (e: RelayException) {
+            log.add(DiagnosticEvent.Kind.ERROR, "Board refused: ${e.message}")
+            null
+        } catch (_: TimeoutCancellationException) {
+            log.add(DiagnosticEvent.Kind.ERROR, "Board timed out")
+            null
+        }
+
+    private suspend fun fetchPeer(
+        client: RelayClient,
+        peer: PeerTags,
+        since: Long,
+        now: Long,
+    ): Int {
+        var added = 0
+        for (batch in peer.tags.keys.chunked(BATCH)) {
+            for (event in client.query(SelfReport.filter(batch, since))) {
+                val location = SelfReport.open(peer.secret, peer.tags, event) ?: continue
+                val report =
+                    Report(
+                        event.id,
+                        location.latitude,
+                        location.longitude,
+                        location.accuracyMetres,
+                        location.takenAtSeconds,
+                        location.batteryPercent,
+                    )
+                if (identity.addReport(peer.deviceIdHex, report, now)) added++
+            }
+        }
+        return added
+    }
+
+    private class PeerTags(
+        val deviceIdHex: String,
+        val secret: ByteArray,
+        val tags: Map<String, Long>,
+    )
 
     private companion object {
         const val TIMEOUT_MILLIS = 60_000L

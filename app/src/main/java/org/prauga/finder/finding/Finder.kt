@@ -3,8 +3,10 @@
 
 package org.prauga.finder.finding
 
+import android.bluetooth.BluetoothDevice
 import android.os.SystemClock
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
@@ -19,6 +21,8 @@ import org.prauga.finder.bluetooth.DiagnosticsLog
 import org.prauga.finder.bluetooth.DiscoveryController
 import org.prauga.finder.bluetooth.NearbyKey
 import org.prauga.finder.bluetooth.gatt.GattMessageClient
+import org.prauga.finder.bluetooth.gatt.MessageLink
+import org.prauga.finder.bluetooth.protocol.TemporaryId
 import org.prauga.finder.identity.IdentityRepository
 
 sealed interface FindState {
@@ -64,7 +68,7 @@ class Finder(
             val result = session(deviceIdHex, command)
             set(deviceIdHex, result)
             if (result == FindState.Ringing) {
-                delay(RING_SECONDS * 1_000L)
+                delay(RING_SECONDS.seconds)
                 if (_states.value[deviceIdHex] == FindState.Ringing) {
                     set(deviceIdHex, FindState.RingStopped)
                 }
@@ -74,27 +78,45 @@ class Finder(
 
     private suspend fun session(deviceIdHex: String, command: Command): FindState {
         val nearby = discovery.nearby.value.firstOrNull { it.key == NearbyKey.Peer(deviceIdHex) }
-        val device = nearby?.device ?: return FindState.Failed(FindState.Reason.NOT_NEARBY)
-        val peerKey =
-            identity.peerStaticKeys()[deviceIdHex]
-                ?: return FindState.Failed(FindState.Reason.NOT_NEARBY)
-        val link =
+        val device = nearby?.device
+        val peerKey = identity.peerStaticKeys()[deviceIdHex]
+        if (nearby == null || device == null || peerKey == null) {
+            return FindState.Failed(FindState.Reason.NOT_NEARBY)
+        }
+        return connect(device)?.let { link ->
             try {
-                client.connect(
-                    device,
-                    FindingProtocol.SERVICE_UUID,
-                    FindingProtocol.MESSAGE_CHARACTERISTIC_UUID,
-                )
-            } catch (e: IOException) {
-                log.add(DiagnosticEvent.Kind.ERROR, "Finding connect: ${e.message}")
-                return FindState.Failed(FindState.Reason.UNREACHABLE)
-            } catch (e: TimeoutCancellationException) {
-                return FindState.Failed(FindState.Reason.UNREACHABLE)
+                exchange(link, peerKey, nearby.advertisedId, command)
+            } finally {
+                link.close()
             }
-        return try {
+        } ?: FindState.Failed(FindState.Reason.UNREACHABLE)
+    }
+
+    private suspend fun connect(device: BluetoothDevice): MessageLink? =
+        try {
+            client.connect(
+                device,
+                FindingProtocol.SERVICE_UUID,
+                FindingProtocol.MESSAGE_CHARACTERISTIC_UUID,
+            )
+        } catch (e: IOException) {
+            log.add(DiagnosticEvent.Kind.ERROR, "Finding connect: ${e.message}")
+            null
+        } catch (_: TimeoutCancellationException) {
+            log.add(DiagnosticEvent.Kind.ERROR, "Finding connect timed out")
+            null
+        }
+
+    private suspend fun exchange(
+        link: MessageLink,
+        peerKey: ByteArray,
+        advertisedId: TemporaryId,
+        command: Command,
+    ): FindState =
+        try {
             val reply =
                 withTimeout(ANSWER_TIMEOUT_MILLIS) {
-                    FindingClient.open(link, identity.staticKey(), peerKey, nearby.advertisedId)
+                    FindingClient.open(link, identity.staticKey(), peerKey, advertisedId)
                         .request(command)
                 }
             log.add(DiagnosticEvent.Kind.SCANNER, "Paired phone answered $command with $reply")
@@ -107,16 +129,13 @@ class Finder(
         } catch (e: FindingException) {
             log.add(DiagnosticEvent.Kind.ERROR, "Finding handshake: ${e.message}")
             FindState.Failed(FindState.Reason.NOT_VERIFIED)
-        } catch (e: TimeoutCancellationException) {
+        } catch (_: TimeoutCancellationException) {
             log.add(DiagnosticEvent.Kind.ERROR, "Paired phone did not answer")
             FindState.Failed(FindState.Reason.NOT_VERIFIED)
         } catch (e: IOException) {
             log.add(DiagnosticEvent.Kind.ERROR, "Finding link: ${e.message}")
             FindState.Failed(FindState.Reason.UNREACHABLE)
-        } finally {
-            link.close()
         }
-    }
 
     private fun set(deviceIdHex: String, state: FindState) {
         _states.update { it + (deviceIdHex to state) }

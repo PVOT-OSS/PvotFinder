@@ -28,18 +28,10 @@ class LocationFinder(private val context: Context) {
     suspend fun locate(): Location? {
         if (!hasPermission()) return null
         val providers = providers()
-        lastKnown(providers)
-            ?.takeIf { System.currentTimeMillis() - it.time < RECENT_MILLIS }
-            ?.let {
-                return it
+        return lastKnown(providers)?.takeIf { System.currentTimeMillis() - it.time < RECENT_MILLIS }
+            ?: providers.firstNotNullOfOrNull { provider ->
+                withTimeoutOrNull(FIX_TIMEOUT_MILLIS) { current(provider) }
             }
-        for (provider in providers) {
-            withTimeoutOrNull(FIX_TIMEOUT_MILLIS) { current(provider) }
-                ?.let {
-                    return it
-                }
-        }
-        return null
     }
 
     @SuppressLint("MissingPermission")

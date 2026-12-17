@@ -6,6 +6,8 @@ package org.prauga.finder.reports
 import android.content.Context
 import android.os.BatteryManager
 import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
@@ -32,7 +34,7 @@ class Reporter(
         while (true) {
             val reported =
                 !settings.enabled.value || settings.boards.value.isEmpty() || reportOnce()
-            delay(if (reported) SelfReport.INTERVAL_SECONDS * 1_000 else RETRY_MILLIS)
+            delay(if (reported) SelfReport.INTERVAL_SECONDS.seconds else RETRY_DELAY)
         }
     }
 
@@ -76,7 +78,7 @@ class Reporter(
                 }
             } catch (e: IOException) {
                 log.add(DiagnosticEvent.Kind.ERROR, "${host(board)}: failed, ${e.message}")
-            } catch (e: TimeoutCancellationException) {
+            } catch (_: TimeoutCancellationException) {
                 log.add(DiagnosticEvent.Kind.ERROR, "${host(board)}: timed out")
             }
         }
@@ -93,10 +95,11 @@ class Reporter(
         context
             .getSystemService(BatteryManager::class.java)
             ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            ?.takeIf { it in 0..100 }
+            ?.takeIf { it in PERCENT_RANGE }
 
     private companion object {
         const val TIMEOUT_MILLIS = 20_000L
-        const val RETRY_MILLIS = 2 * 60_000L
+        val RETRY_DELAY = 2.minutes
+        val PERCENT_RANGE = 0..100
     }
 }

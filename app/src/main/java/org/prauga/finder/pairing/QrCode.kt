@@ -65,7 +65,7 @@ fun QrCode(text: String, description: String, modifier: Modifier = Modifier) {
                     drawRect(
                         Color.Black,
                         topLeft = Offset(left + x * cell, top + y * cell),
-                        size = Size(cell + 0.5f, cell + 0.5f),
+                        size = Size(cell + CELL_OVERLAP, cell + CELL_OVERLAP),
                     )
                 }
             }
@@ -145,7 +145,10 @@ private fun decode(image: ImageProxy): String? = image.use {
         )
     try {
         QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source)), decodeHints).text
-    } catch (e: ReaderException) {
+    } catch (_: ReaderException) {
         null
     }
 }
+
+/** Neighbouring cells overlap slightly so no hairline gap shows between them. */
+private const val CELL_OVERLAP = 0.5f

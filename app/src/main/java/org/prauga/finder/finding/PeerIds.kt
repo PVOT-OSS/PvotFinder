@@ -3,6 +3,8 @@
 
 package org.prauga.finder.finding
 
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -18,7 +20,9 @@ import org.prauga.finder.identity.IdentityRepository
  */
 class PeerIds(
     private val identity: IdentityRepository,
-    private val wallSeconds: () -> Long = { System.currentTimeMillis() / 1_000 },
+    private val wallSeconds: () -> Long = {
+        System.currentTimeMillis().milliseconds.inWholeSeconds
+    },
 ) : PeerResolver {
     @Volatile private var table: Map<TemporaryId, String> = emptyMap()
 
@@ -30,7 +34,7 @@ class PeerIds(
                 while (true) {
                     val now = wallSeconds()
                     rebuild(now)
-                    delay(RotatingId.secondsLeft(now) * 1_000 + 500)
+                    delay(RotatingId.secondsLeft(now).seconds + PERIOD_MARGIN)
                 }
             }
         }
@@ -44,5 +48,10 @@ class PeerIds(
                 secret.fill(0)
             }
         }
+    }
+
+    private companion object {
+        /** Rebuild just after the period changes, never just before. */
+        val PERIOD_MARGIN = 500.milliseconds
     }
 }

@@ -16,6 +16,7 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -51,7 +52,7 @@ class Ringer(private val context: Context, private val scope: CoroutineScope) {
                 start()
             }
         stopJob = scope.launch {
-            delay(seconds * 1_000L)
+            delay(seconds.seconds)
             stop()
         }
         return true

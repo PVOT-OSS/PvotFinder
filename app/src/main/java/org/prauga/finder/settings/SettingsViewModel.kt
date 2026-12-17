@@ -44,7 +44,11 @@ class SettingsViewModel(
                     phoneName = phoneName,
                 )
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                SettingsUiState(),
+            )
 
     init {
         viewModelScope.launch { name.value = identity.self().name }
@@ -72,3 +76,6 @@ class SettingsViewModel(
         }
     }
 }
+
+/** Keeps the state through a configuration change without holding it in the background. */
+private const val STOP_TIMEOUT_MILLIS = 5_000L
