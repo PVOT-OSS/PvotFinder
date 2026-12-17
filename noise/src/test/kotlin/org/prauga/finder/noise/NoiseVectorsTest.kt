@@ -15,9 +15,7 @@ import org.junit.Test
 /** Checks the handshake against the cacophony test vectors for every pattern we support. */
 class NoiseVectorsTest {
     private val vectors: List<JsonObject> =
-        Json.parseToJsonElement(
-                javaClass.getResource("/cacophony-subset.json")!!.readText()
-            )
+        Json.parseToJsonElement(javaClass.getResource("/cacophony-subset.json")!!.readText())
             .jsonObject["vectors"]!!
             .jsonArray
             .map { it.jsonObject }

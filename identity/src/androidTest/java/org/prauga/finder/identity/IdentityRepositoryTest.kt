@@ -49,7 +49,10 @@ class IdentityRepositoryTest {
             software.agree(keystore.publicKey),
             keystore.agree(software.publicKey),
         )
-        assertArrayEquals(keystore.publicKey, KeystoreStaticKey.getOrCreate("test-static").publicKey)
+        assertArrayEquals(
+            keystore.publicKey,
+            KeystoreStaticKey.getOrCreate("test-static").publicKey,
+        )
     }
 
     @Test
@@ -128,7 +131,9 @@ class IdentityRepositoryTest {
         val hour = 60 * 60 * 1_000L
         val start = 1_000 * hour
         fun seen(at: Long) = LastSeen(at, 12.9, 77.6, 20f, -50)
-        repository.addPeer(PairedPeer(PeerInfo(ByteArray(16) { 1 }, "p", "1"), ByteArray(32), ByteArray(32)))
+        repository.addPeer(
+            PairedPeer(PeerInfo(ByteArray(16) { 1 }, "p", "1"), ByteArray(32), ByteArray(32))
+        )
         val id = "01".repeat(16)
 
         repository.recordSeen(id, seen(start))
@@ -140,7 +145,10 @@ class IdentityRepositoryTest {
         )
 
         repository.recordSeen(id, seen(start + 8 * 24 * hour))
-        assertEquals(listOf(start + 8 * 24 * hour), repository.lastSeen(id).first().map { it.seenAtMillis })
+        assertEquals(
+            listOf(start + 8 * 24 * hour),
+            repository.lastSeen(id).first().map { it.seenAtMillis },
+        )
 
         repository.removePeer(id)
         assertTrue(repository.lastSeen(id).first().isEmpty())
@@ -160,6 +168,9 @@ class IdentityRepositoryTest {
         val seen = repository.newestSeen.first()
         assertEquals(12 * hour, seen.getValue(a).seenAtMillis)
         assertEquals(11 * hour, seen.getValue(b).seenAtMillis)
-        assertEquals(mapOf(a to "e2"), repository.newestReports.first().mapValues { it.value.eventId })
+        assertEquals(
+            mapOf(a to "e2"),
+            repository.newestReports.first().mapValues { it.value.eventId },
+        )
     }
 }

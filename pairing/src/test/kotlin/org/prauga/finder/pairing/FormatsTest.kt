@@ -46,9 +46,8 @@ class FormatsTest {
 
         assertEquals(10, PairingProtocol.advertisement(a.sessionId).size)
         assertTrue(
-            !PairingProtocol.sessionTag(a.sessionId).contentEquals(
-                PairingProtocol.sessionTag(b.sessionId)
-            )
+            !PairingProtocol.sessionTag(a.sessionId)
+                .contentEquals(PairingProtocol.sessionTag(b.sessionId))
         )
     }
 
@@ -60,8 +59,10 @@ class FormatsTest {
 
         assertTrue(decoded.name.toByteArray().size <= PeerInfo.MAX_TEXT)
         assertTrue(info.name.startsWith(decoded.name))
-        assertEquals(PeerInfo(ByteArray(16) { 5 }, "Pixel", "1"),
-            PeerInfo.decode(PeerInfo(ByteArray(16) { 5 }, "Pixel", "1").encode()))
+        assertEquals(
+            PeerInfo(ByteArray(16) { 5 }, "Pixel", "1"),
+            PeerInfo.decode(PeerInfo(ByteArray(16) { 5 }, "Pixel", "1").encode()),
+        )
         val emoji = PeerInfo.truncateUtf8("ab😀", 5)
         assertEquals("ab", String(emoji))
     }

@@ -40,7 +40,9 @@ class SoftwareX25519 private constructor(private val privateKey: PrivateKey, pub
             return SoftwareX25519(pair.private, X25519.rawPublic(pair.public.encoded))
         }
 
-        /** For test vectors: the public key is computed as the private scalar times the base point. */
+        /**
+         * For test vectors: the public key is computed as the private scalar times the base point.
+         */
         fun fromPrivate(raw: ByteArray): SoftwareX25519 {
             require(raw.size == X25519.KEY_SIZE)
             val key =
@@ -69,7 +71,11 @@ object X25519 {
     }
 
     /** Agrees with a remote key given as raw bytes, through [provider] when the key lives there. */
-    fun agree(privateKey: PrivateKey, remotePublicKey: ByteArray, provider: String? = null): ByteArray {
+    fun agree(
+        privateKey: PrivateKey,
+        remotePublicKey: ByteArray,
+        provider: String? = null,
+    ): ByteArray {
         try {
             val remote =
                 KeyFactory.getInstance("XDH")
@@ -124,7 +130,9 @@ internal object ChaChaPoly {
         }
 
     private fun nonce(n: Long): ByteArray =
-        ByteArray(12).also { bytes -> for (i in 0 until 8) bytes[4 + i] = (n ushr (8 * i)).toByte() }
+        ByteArray(12).also { bytes ->
+            for (i in 0 until 8) bytes[4 + i] = (n ushr (8 * i)).toByte()
+        }
 
     fun encrypt(key: ByteArray, n: Long, ad: ByteArray, plaintext: ByteArray): ByteArray =
         cipher().run {

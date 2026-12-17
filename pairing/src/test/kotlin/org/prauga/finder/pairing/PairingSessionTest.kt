@@ -14,8 +14,10 @@ import org.junit.Test
 import org.prauga.finder.noise.SoftwareX25519
 
 class PairingSessionTest {
-    private class Pipe(private val inbox: Channel<ByteArray>, private val outbox: Channel<ByteArray>) :
-        MessageChannel {
+    private class Pipe(
+        private val inbox: Channel<ByteArray>,
+        private val outbox: Channel<ByteArray>,
+    ) : MessageChannel {
         override suspend fun send(message: ByteArray) = outbox.send(message)
 
         override suspend fun receive(): ByteArray = inbox.receive()
@@ -50,10 +52,24 @@ class PairingSessionTest {
         val responder =
             PairingSession.responder(invitation, showingKey, showing, showingSecret, showingPipe)
         val initiator =
-            PairingSession.initiator(invitation, scanningKey, scanning, scanningSecret, scanningPipe)
+            PairingSession.initiator(
+                invitation,
+                scanningKey,
+                scanning,
+                scanningSecret,
+                scanningPipe,
+            )
 
-        val shown = async { responder.run { codes += it; true } }
-        val scanned = initiator.run { codes += it; true }
+        val shown = async {
+            responder.run {
+                codes += it
+                true
+            }
+        }
+        val scanned = initiator.run {
+            codes += it
+            true
+        }
         val atShowing = shown.await()
 
         assertEquals(scanning, atShowing.info)
@@ -90,7 +106,13 @@ class PairingSessionTest {
         val responder =
             PairingSession.responder(invitation, impostor, showing, showingSecret, showingPipe)
         val initiator =
-            PairingSession.initiator(invitation, scanningKey, scanning, scanningSecret, scanningPipe)
+            PairingSession.initiator(
+                invitation,
+                scanningKey,
+                scanning,
+                scanningSecret,
+                scanningPipe,
+            )
 
         val shown = async { failure { responder.run { true } } }
 
@@ -104,7 +126,13 @@ class PairingSessionTest {
         val responder =
             PairingSession.responder(invitation, showingKey, showing, showingSecret, showingPipe)
         val initiator =
-            PairingSession.initiator(invitation, scanningKey, scanning, scanningSecret, scanningPipe)
+            PairingSession.initiator(
+                invitation,
+                scanningKey,
+                scanning,
+                scanningSecret,
+                scanningPipe,
+            )
         val neverAnswered = CompletableDeferred<Boolean>()
 
         val shown = async { failure { responder.run { neverAnswered.await() } } }

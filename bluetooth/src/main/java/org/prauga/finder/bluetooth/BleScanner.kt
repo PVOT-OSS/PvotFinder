@@ -115,12 +115,11 @@ class AndroidBleScanner(
         if (wait > 0) {
             _state.value = ScannerState.Waiting(elapsedClock() + wait)
             log.add(DiagnosticEvent.Kind.SCANNER, "Scan held back ${wait / 1000 + 1} s")
-            pendingStart =
-                scope.launch {
-                    delay(wait)
-                    pendingStart = null
-                    startNow()
-                }
+            pendingStart = scope.launch {
+                delay(wait)
+                pendingStart = null
+                startNow()
+            }
         } else {
             startNow()
         }

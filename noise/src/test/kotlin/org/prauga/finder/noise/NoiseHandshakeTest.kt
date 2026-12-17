@@ -23,7 +23,10 @@ class NoiseHandshakeTest {
         val (i, r) = xxPsk0(psk)
 
         r.readMessage(i.writeMessage())
-        assertArrayEquals("hello".toByteArray(), i.readMessage(r.writeMessage("hello".toByteArray())))
+        assertArrayEquals(
+            "hello".toByteArray(),
+            i.readMessage(r.writeMessage("hello".toByteArray())),
+        )
         r.readMessage(i.writeMessage())
 
         assertTrue(i.isFinished && r.isFinished)

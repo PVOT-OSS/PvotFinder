@@ -73,8 +73,7 @@ class Finder(
     }
 
     private suspend fun session(deviceIdHex: String, command: Command): FindState {
-        val nearby =
-            discovery.nearby.value.firstOrNull { it.key == NearbyKey.Peer(deviceIdHex) }
+        val nearby = discovery.nearby.value.firstOrNull { it.key == NearbyKey.Peer(deviceIdHex) }
         val device = nearby?.device ?: return FindState.Failed(FindState.Reason.NOT_NEARBY)
         val peerKey =
             identity.peerStaticKeys()[deviceIdHex]

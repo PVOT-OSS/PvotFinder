@@ -50,7 +50,10 @@ class LastSeenEntity(
 )
 
 /** A location a paired phone reported about itself over the internet; one row per event. */
-@Entity(tableName = "reports", indices = [Index("device_id"), Index(value = ["event_id"], unique = true)])
+@Entity(
+    tableName = "reports",
+    indices = [Index("device_id"), Index(value = ["event_id"], unique = true)],
+)
 class ReportEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "device_id") val deviceIdHex: String,
@@ -105,7 +108,8 @@ interface IdentityDao {
 
     @Query("DELETE FROM last_seen WHERE id = :id") suspend fun removeSeen(id: Long)
 
-    @Query("DELETE FROM last_seen WHERE seen_at < :before") suspend fun removeSeenBefore(before: Long)
+    @Query("DELETE FROM last_seen WHERE seen_at < :before")
+    suspend fun removeSeenBefore(before: Long)
 
     @Query("DELETE FROM last_seen WHERE device_id = :deviceIdHex")
     suspend fun removeSeenFor(deviceIdHex: String)
@@ -121,7 +125,8 @@ interface IdentityDao {
     )
     fun newestReportPerPeer(): Flow<List<ReportEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun addReport(report: ReportEntity): Long
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addReport(report: ReportEntity): Long
 
     @Query("DELETE FROM reports WHERE taken_at < :beforeSeconds")
     suspend fun removeReportsBefore(beforeSeconds: Long)

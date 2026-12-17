@@ -6,7 +6,9 @@ package org.prauga.finder.bluetooth.protocol
 import java.util.UUID
 
 object FinderProtocol {
-    /** Service UUID for advertisements and the finding GATT service (development, not SIG-assigned). */
+    /**
+     * Service UUID for advertisements and the finding GATT service (development, not SIG-assigned).
+     */
     val SERVICE_UUID: UUID = UUID.fromString("b656c287-0065-424d-932f-3d3a412b8331")
 
     /** Version 1: the identifier is the rotating one from [RotatingId]. */

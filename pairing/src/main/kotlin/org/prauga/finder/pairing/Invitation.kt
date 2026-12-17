@@ -74,8 +74,11 @@ class Invitation(
     companion object {
         const val PREFIX = "pvotfinder:1:"
         private const val SIZE =
-            1 + PairingProtocol.SESSION_ID_SIZE + PairingProtocol.PSK_SIZE +
-                PairingProtocol.KEY_SIZE + 8
+            1 +
+                PairingProtocol.SESSION_ID_SIZE +
+                PairingProtocol.PSK_SIZE +
+                PairingProtocol.KEY_SIZE +
+                8
 
         fun create(
             staticPublicKey: ByteArray,

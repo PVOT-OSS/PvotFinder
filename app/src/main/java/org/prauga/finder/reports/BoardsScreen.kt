@@ -107,12 +107,17 @@ fun BoardsScreen(settings: ReportSettings, onBack: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                         label = stringResource(R.string.boards_address),
                         placeholder = "wss://",
-                        supportingText = if (invalid) stringResource(R.string.boards_invalid) else null,
+                        supportingText =
+                            if (invalid) stringResource(R.string.boards_invalid) else null,
                         isError = invalid,
                         singleLine = true,
                         keyboardOptions =
-                            KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { if (text.isNotBlank()) add() }),
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Done,
+                            ),
+                        keyboardActions =
+                            KeyboardActions(onDone = { if (text.isNotBlank()) add() }),
                     )
                     PvotButton(
                         stringResource(R.string.boards_add),

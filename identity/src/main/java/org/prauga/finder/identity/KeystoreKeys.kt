@@ -21,8 +21,8 @@ private const val KEYSTORE = "AndroidKeyStore"
 private fun keyStore(): KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 
 /** The phone's static X25519 key; the private half never leaves the Keystore. */
-class KeystoreStaticKey private constructor(private val privateKey: PrivateKey, publicKey: ByteArray) :
-    Dh25519 {
+class KeystoreStaticKey
+private constructor(private val privateKey: PrivateKey, publicKey: ByteArray) : Dh25519 {
     override val publicKey: ByteArray = publicKey.copyOf()
 
     override fun agree(remotePublicKey: ByteArray): ByteArray =

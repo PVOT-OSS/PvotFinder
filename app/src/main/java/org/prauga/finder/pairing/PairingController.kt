@@ -16,8 +16,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.prauga.finder.bluetooth.DiagnosticEvent
 import org.prauga.finder.bluetooth.DiagnosticsLog
 import org.prauga.finder.bluetooth.PermissionState
-import org.prauga.finder.bluetooth.pairing.PairingClient
 import org.prauga.finder.bluetooth.gatt.MessageLink
+import org.prauga.finder.bluetooth.pairing.PairingClient
 import org.prauga.finder.bluetooth.pairing.PairingServer
 import org.prauga.finder.identity.IdentityRepository
 
@@ -70,7 +70,8 @@ class PairingController(
     /** Shows a code on this phone and waits for the other phone to scan it. */
     fun show() = start {
         val granted = permissions()
-        if (!granted.canAdvertise || !granted.canConnect) return@start fail(PairingState.Reason.PERMISSION)
+        if (!granted.canAdvertise || !granted.canConnect)
+            return@start fail(PairingState.Reason.PERMISSION)
         val staticKey = identity.staticKey()
         val invitation = Invitation.create(staticKey.publicKey, nowSeconds())
         val server = newServer()
@@ -83,7 +84,8 @@ class PairingController(
             }
             var attempts = 0
             while (true) {
-                _state.value = PairingState.Showing(invitation.encode(), invitation.expiresAtSeconds)
+                _state.value =
+                    PairingState.Showing(invitation.encode(), invitation.expiresAtSeconds)
                 val remaining = (invitation.expiresAtSeconds - nowSeconds()) * 1_000
                 val link =
                     withTimeoutOrNull(remaining.coerceAtLeast(0)) { server.accept() }
@@ -113,7 +115,8 @@ class PairingController(
     /** Pairs with the phone whose code [qrText] was scanned. */
     fun scan(qrText: String) = start {
         val granted = permissions()
-        if (!granted.canScan || !granted.canConnect) return@start fail(PairingState.Reason.PERMISSION)
+        if (!granted.canScan || !granted.canConnect)
+            return@start fail(PairingState.Reason.PERMISSION)
         val invitation =
             Invitation.decode(qrText, nowSeconds())
                 ?: return@start fail(

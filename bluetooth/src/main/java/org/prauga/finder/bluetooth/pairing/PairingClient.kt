@@ -65,7 +65,9 @@ class PairingClient(
                 object : ScanCallback() {
                     override fun onScanResult(callbackType: Int, result: ScanResult) {
                         val data =
-                            result.scanRecord?.getServiceData(ParcelUuid(PairingProtocol.SERVICE_UUID))
+                            result.scanRecord?.getServiceData(
+                                ParcelUuid(PairingProtocol.SERVICE_UUID)
+                            )
                         if (data != null && data.contentEquals(expected) && continuation.isActive) {
                             runCatching { scanner.stopScan(this) }
                             continuation.resumeWith(Result.success(result.device))

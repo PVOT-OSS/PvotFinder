@@ -34,12 +34,16 @@ class HomeViewModel(
     fetcher: ReportFetcher,
 ) : ViewModel() {
     private val known =
-        combine(identity.peers, identity.newestSeen, identity.newestReports) { peers, seen, reports ->
+        combine(identity.peers, identity.newestSeen, identity.newestReports) { peers, seen, reports
+            ->
             Known(peers, seen, reports)
         }
 
     private val settings =
-        combine(findable.enabled, reportSettings.enabled, reportSettings.boards) { on, online, boards ->
+        combine(findable.enabled, reportSettings.enabled, reportSettings.boards) {
+            on,
+            online,
+            boards ->
             Settings(on, online, boards.size)
         }
 

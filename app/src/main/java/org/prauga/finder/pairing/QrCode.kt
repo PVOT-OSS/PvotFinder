@@ -89,7 +89,9 @@ fun QrScanner(onCode: (String) -> Unit, modifier: Modifier = Modifier) {
             {
                 val cameraProvider = providerFuture.get().also { provider = it }
                 val preview =
-                    Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
+                    Preview.Builder().build().also {
+                        it.surfaceProvider = previewView.surfaceProvider
+                    }
                 val analysis =
                     ImageAnalysis.Builder()
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -126,25 +128,24 @@ private val decodeHints =
         DecodeHintType.TRY_HARDER to true,
     )
 
-private fun decode(image: ImageProxy): String? =
-    image.use {
-        val plane = it.planes[0]
-        val buffer = plane.buffer
-        val data = ByteArray(buffer.remaining()).also(buffer::get)
-        val source =
-            PlanarYUVLuminanceSource(
-                data,
-                plane.rowStride,
-                it.height,
-                0,
-                0,
-                it.width,
-                it.height,
-                false,
-            )
-        try {
-            QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source)), decodeHints).text
-        } catch (e: ReaderException) {
-            null
-        }
+private fun decode(image: ImageProxy): String? = image.use {
+    val plane = it.planes[0]
+    val buffer = plane.buffer
+    val data = ByteArray(buffer.remaining()).also(buffer::get)
+    val source =
+        PlanarYUVLuminanceSource(
+            data,
+            plane.rowStride,
+            it.height,
+            0,
+            0,
+            it.width,
+            it.height,
+            false,
+        )
+    try {
+        QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source)), decodeHints).text
+    } catch (e: ReaderException) {
+        null
     }
+}

@@ -29,9 +29,9 @@ import org.prauga.finder.bluetooth.DiscoveryController
 import org.prauga.finder.bluetooth.NearbyKey
 import org.prauga.finder.finding.Finder
 import org.prauga.finder.identity.IdentityRepository
-import org.prauga.finder.reports.ReportFetcher
 import org.prauga.finder.identity.Peer
 import org.prauga.finder.pairing.PeerInfo
+import org.prauga.finder.reports.ReportFetcher
 
 @Composable
 fun PeerScreen(

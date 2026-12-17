@@ -18,8 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
-fun Context.hasPermissions(permissions: Array<String>): Boolean =
-    permissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+fun Context.hasPermissions(permissions: Array<String>): Boolean = permissions.all {
+    checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+}
 
 /**
  * Asks for [permissions], or opens the app's settings once Android stops showing the prompt after
@@ -49,10 +50,14 @@ fun rememberPermissionRequest(
 
 fun Activity.openAppSettings() {
     startActivity(
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", packageName, null),
+        )
     )
 }
 
-private fun Activity.canAskAgain(permissions: Array<String>): Boolean =
-    permissions.any { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED &&
-        shouldShowRequestPermissionRationale(it) }
+private fun Activity.canAskAgain(permissions: Array<String>): Boolean = permissions.any {
+    checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED &&
+        shouldShowRequestPermissionRationale(it)
+}

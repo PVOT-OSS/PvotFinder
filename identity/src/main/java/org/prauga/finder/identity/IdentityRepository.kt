@@ -71,9 +71,11 @@ class IdentityRepository(
             list.map { Peer(it.deviceIdHex, it.name, it.appVersion, it.pairedAtMillis) }
         }
 
-    suspend fun self(): SelfIdentity = withContext(io) { selfEntity().let { SelfIdentity(it.deviceId, it.name) } }
+    suspend fun self(): SelfIdentity =
+        withContext(io) { selfEntity().let { SelfIdentity(it.deviceId, it.name) } }
 
-    suspend fun staticKey(): Dh25519 = withContext(io) { KeystoreStaticKey.getOrCreate(staticAlias) }
+    suspend fun staticKey(): Dh25519 =
+        withContext(io) { KeystoreStaticKey.getOrCreate(staticAlias) }
 
     suspend fun beaconSecret(): ByteArray =
         withContext(io) {
@@ -86,10 +88,11 @@ class IdentityRepository(
         return PeerInfo(self.deviceId, self.name, appVersion)
     }
 
-    suspend fun renameSelf(name: String) = withContext(io) {
-        selfEntity()
-        dao.renameSelf(name.trim().take(PeerInfo.MAX_TEXT))
-    }
+    suspend fun renameSelf(name: String) =
+        withContext(io) {
+            selfEntity()
+            dao.renameSelf(name.trim().take(PeerInfo.MAX_TEXT))
+        }
 
     /** Stores a newly paired phone, replacing an earlier pairing with the same phone. */
     suspend fun addPeer(paired: PairedPeer) =
@@ -101,7 +104,8 @@ class IdentityRepository(
                     name = paired.info.name,
                     appVersion = paired.info.appVersion,
                     staticPublicKey = paired.staticPublicKey,
-                    sealedBeaconSecret = box().seal(paired.beaconSecret, PEER_LABEL + paired.info.deviceId),
+                    sealedBeaconSecret =
+                        box().seal(paired.beaconSecret, PEER_LABEL + paired.info.deviceId),
                     pairedAtMillis = clock(),
                 )
             )
@@ -115,7 +119,8 @@ class IdentityRepository(
     suspend fun peerSecrets(): Map<String, ByteArray> =
         withContext(io) {
             dao.peerList().associate {
-                it.deviceIdHex to box().open(it.sealedBeaconSecret, PEER_LABEL + it.deviceIdHex.hexToBytes())
+                it.deviceIdHex to
+                    box().open(it.sealedBeaconSecret, PEER_LABEL + it.deviceIdHex.hexToBytes())
             }
         }
 
@@ -152,17 +157,18 @@ class IdentityRepository(
      */
     suspend fun addReport(deviceIdHex: String, report: Report, nowSeconds: Long): Boolean =
         withContext(io) {
-            val row = dao.addReport(
-                ReportEntity(
-                    deviceIdHex = deviceIdHex,
-                    eventId = report.eventId,
-                    latitude = report.latitude,
-                    longitude = report.longitude,
-                    accuracyMetres = report.accuracyMetres,
-                    takenAtSeconds = report.takenAtSeconds,
-                    battery = report.batteryPercent,
+            val row =
+                dao.addReport(
+                    ReportEntity(
+                        deviceIdHex = deviceIdHex,
+                        eventId = report.eventId,
+                        latitude = report.latitude,
+                        longitude = report.longitude,
+                        accuracyMetres = report.accuracyMetres,
+                        takenAtSeconds = report.takenAtSeconds,
+                        battery = report.batteryPercent,
+                    )
                 )
-            )
             dao.removeReportsBefore(nowSeconds - LAST_SEEN_DAYS * 24 * 60 * 60)
             row != -1L
         }
@@ -172,8 +178,8 @@ class IdentityRepository(
         dao.lastSeen(deviceIdHex).map { list -> list.map { it.toLastSeen() } }
 
     /**
-     * Records a sighting. A sighting in the same hour as the newest one replaces it, so each hour keeps
-     * its last sighting; anything older than [LAST_SEEN_DAYS] days is dropped.
+     * Records a sighting. A sighting in the same hour as the newest one replaces it, so each hour
+     * keeps its last sighting; anything older than [LAST_SEEN_DAYS] days is dropped.
      */
     suspend fun recordSeen(deviceIdHex: String, seen: LastSeen) =
         withContext(io) {
@@ -209,25 +215,24 @@ class IdentityRepository(
             }
         }
 
-    private suspend fun selfEntity(): SelfEntity =
-        mutex.withLock {
-            dao.self()
-                ?: run {
-                    val deviceId = ByteArray(PeerInfo.DEVICE_ID_SIZE).also(random::nextBytes)
-                    val secret = ByteArray(BEACON_SECRET_SIZE).also(random::nextBytes)
-                    KeystoreStaticKey.getOrCreate(staticAlias)
-                    val entity =
-                        SelfEntity(
-                            deviceId = deviceId,
-                            name = defaultName().take(PeerInfo.MAX_TEXT),
-                            sealedBeaconSecret = box().seal(secret, SELF_LABEL + deviceId),
-                            createdAtMillis = clock(),
-                        )
-                    secret.fill(0)
-                    dao.putSelf(entity)
-                    entity
-                }
-        }
+    private suspend fun selfEntity(): SelfEntity = mutex.withLock {
+        dao.self()
+            ?: run {
+                val deviceId = ByteArray(PeerInfo.DEVICE_ID_SIZE).also(random::nextBytes)
+                val secret = ByteArray(BEACON_SECRET_SIZE).also(random::nextBytes)
+                KeystoreStaticKey.getOrCreate(staticAlias)
+                val entity =
+                    SelfEntity(
+                        deviceId = deviceId,
+                        name = defaultName().take(PeerInfo.MAX_TEXT),
+                        sealedBeaconSecret = box().seal(secret, SELF_LABEL + deviceId),
+                        createdAtMillis = clock(),
+                    )
+                secret.fill(0)
+                dao.putSelf(entity)
+                entity
+            }
+    }
 
     private fun box(): SecretBox = SecretBox.getOrCreate(boxAlias)
 

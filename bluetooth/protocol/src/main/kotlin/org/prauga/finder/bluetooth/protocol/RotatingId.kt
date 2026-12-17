@@ -40,8 +40,10 @@ object RotatingId {
     /** The identifiers a peer may be advertising around [unixSeconds]. */
     fun window(beaconSecret: ByteArray, unixSeconds: Long): List<TemporaryId> {
         val now = period(unixSeconds)
-        return (now - SKEW_PERIODS..now + SKEW_PERIODS).filter { it >= 0 }.map {
-            forPeriod(beaconSecret, it)
-        }
+        return (now - SKEW_PERIODS..now + SKEW_PERIODS)
+            .filter { it >= 0 }
+            .map {
+                forPeriod(beaconSecret, it)
+            }
     }
 }

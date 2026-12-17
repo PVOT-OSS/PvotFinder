@@ -38,12 +38,11 @@ class PeerIds(
 
     private suspend fun rebuild(now: Long) {
         val secrets = identity.peerSecrets()
-        table =
-            buildMap {
-                secrets.forEach { (deviceIdHex, secret) ->
-                    RotatingId.window(secret, now).forEach { put(it, deviceIdHex) }
-                    secret.fill(0)
-                }
+        table = buildMap {
+            secrets.forEach { (deviceIdHex, secret) ->
+                RotatingId.window(secret, now).forEach { put(it, deviceIdHex) }
+                secret.fill(0)
             }
+        }
     }
 }

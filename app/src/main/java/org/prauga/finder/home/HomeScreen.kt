@@ -119,7 +119,11 @@ fun HomeScreen(
 }
 
 @Composable
-private fun ThisPhone(state: HomeUiState, onEvent: (HomeEvent) -> Unit, onOpenSettings: () -> Unit) {
+private fun ThisPhone(
+    state: HomeUiState,
+    onEvent: (HomeEvent) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     PvotListGroup(title = stringResource(R.string.section_this_phone)) {
         item {
             PvotSwitchRow(
@@ -160,7 +164,10 @@ private fun NoPhones(onAddPhone: () -> Unit) {
             Modifier.padding(PvotSpacing.L),
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
         ) {
-            Text(stringResource(R.string.home_empty_title), style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.home_empty_title),
+                style = MaterialTheme.typography.titleLarge,
+            )
             Text(
                 stringResource(R.string.home_empty_text),
                 style = MaterialTheme.typography.bodyMedium,

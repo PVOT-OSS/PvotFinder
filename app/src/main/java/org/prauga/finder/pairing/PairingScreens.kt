@@ -128,9 +128,7 @@ fun ScanCodeScreen(controller: PairingController, onDone: () -> Unit, onBack: ()
                             QrScanner(
                                 onCode = controller::scan,
                                 modifier =
-                                    Modifier.fillMaxWidth()
-                                        .aspectRatio(1f)
-                                        .clip(PvotShapes.Card),
+                                    Modifier.fillMaxWidth().aspectRatio(1f).clip(PvotShapes.Card),
                             )
                             Message(stringResource(R.string.scan_hint))
                         }
@@ -247,7 +245,11 @@ private fun Progress(
                             Modifier.fillMaxWidth(),
                         )
                     } else {
-                        PvotButton(stringResource(R.string.try_again), retry, Modifier.fillMaxWidth())
+                        PvotButton(
+                            stringResource(R.string.try_again),
+                            retry,
+                            Modifier.fillMaxWidth(),
+                        )
                     }
                 }
                 else -> Unit

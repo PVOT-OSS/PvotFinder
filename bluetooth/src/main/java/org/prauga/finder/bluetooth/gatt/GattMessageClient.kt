@@ -46,7 +46,10 @@ class GattMessageClient(private val context: Context, private val log: Diagnosti
                 throw IOException("Nearby devices permission missing", e)
             } catch (e: IOException) {
                 lastError = e
-                log.add(DiagnosticEvent.Kind.ERROR, "Connection attempt ${attempt + 1}: ${e.message}")
+                log.add(
+                    DiagnosticEvent.Kind.ERROR,
+                    "Connection attempt ${attempt + 1}: ${e.message}",
+                )
                 delay(RETRY_DELAY_MILLIS)
             } finally {
                 if (!opened) link.close()
@@ -73,8 +76,15 @@ class GattMessageClient(private val context: Context, private val log: Diagnosti
 
         private val callback =
             object : BluetoothGattCallback() {
-                override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
-                    if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
+                override fun onConnectionStateChange(
+                    gatt: BluetoothGatt,
+                    status: Int,
+                    newState: Int,
+                ) {
+                    if (
+                        newState == BluetoothProfile.STATE_CONNECTED &&
+                            status == BluetoothGatt.GATT_SUCCESS
+                    ) {
                         connected.complete(status)
                     } else {
                         connected.complete(if (status == BluetoothGatt.GATT_SUCCESS) -1 else status)
@@ -83,7 +93,9 @@ class GattMessageClient(private val context: Context, private val log: Diagnosti
                 }
 
                 override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
-                    mtuChanged.complete(if (status == BluetoothGatt.GATT_SUCCESS) mtu else DEFAULT_MTU)
+                    mtuChanged.complete(
+                        if (status == BluetoothGatt.GATT_SUCCESS) mtu else DEFAULT_MTU
+                    )
                 }
 
                 override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
@@ -125,7 +137,8 @@ class GattMessageClient(private val context: Context, private val log: Diagnosti
                     ?: throw IOException("connectGatt refused")
             gatt = g
             val status = connected.await()
-            if (status != BluetoothGatt.GATT_SUCCESS) throw IOException("Connection failed: $status")
+            if (status != BluetoothGatt.GATT_SUCCESS)
+                throw IOException("Connection failed: $status")
             if (!g.requestMtu(REQUESTED_MTU)) throw IOException("MTU request refused")
             mtu = mtuChanged.await()
             if (!g.discoverServices()) throw IOException("Service discovery refused")
@@ -136,10 +149,12 @@ class GattMessageClient(private val context: Context, private val log: Diagnosti
                 g.getService(serviceUuid)?.getCharacteristic(characteristicUuid)
                     ?: throw IOException("No such service")
             characteristic = c
-            if (!g.setCharacteristicNotification(c, true)) throw IOException("Notifications refused")
+            if (!g.setCharacteristicNotification(c, true))
+                throw IOException("Notifications refused")
             val cccd = c.getDescriptor(CCCD_UUID) ?: throw IOException("No notification descriptor")
             val result = g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-            if (result != BluetoothStatusCodes.SUCCESS) throw IOException("Subscribe refused: $result")
+            if (result != BluetoothStatusCodes.SUCCESS)
+                throw IOException("Subscribe refused: $result")
             if (descriptorWritten.await() != BluetoothGatt.GATT_SUCCESS) {
                 throw IOException("Subscribe failed")
             }
@@ -156,7 +171,8 @@ class GattMessageClient(private val context: Context, private val log: Diagnosti
             for (chunk in Framing.chunks(message, mtu - 3)) {
                 val result =
                     g.writeCharacteristic(c, chunk, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
-                if (result != BluetoothStatusCodes.SUCCESS) throw IOException("Write refused: $result")
+                if (result != BluetoothStatusCodes.SUCCESS)
+                    throw IOException("Write refused: $result")
                 val status = written.receive()
                 if (status != BluetoothGatt.GATT_SUCCESS) throw IOException("Write failed: $status")
             }

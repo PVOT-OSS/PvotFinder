@@ -38,8 +38,8 @@ private data class Wants(
 )
 
 /**
- * Runs advertising and scanning while the user wants them, Bluetooth is on, permissions are
- * granted and the app is in the foreground, and keeps the list of nearby devices.
+ * Runs advertising and scanning while the user wants them, Bluetooth is on, permissions are granted
+ * and the app is in the foreground, and keeps the list of nearby devices.
  */
 class DiscoveryController(
     private val scope: CoroutineScope,
@@ -178,8 +178,7 @@ class DiscoveryController(
         }
 
         val scannerState = scanner.state.value
-        val scanning =
-            scannerState is ScannerState.Scanning || scannerState is ScannerState.Waiting
+        val scanning = scannerState is ScannerState.Scanning || scannerState is ScannerState.Waiting
         if (wantScanning.value && ready && permissions.value.canScan) {
             if (!scanning) scanner.start()
         } else if (scannerState != ScannerState.Stopped) {
@@ -189,33 +188,30 @@ class DiscoveryController(
 
     /** Advertises this period's identifier and restarts when the period ends. */
     private fun startAdvertising() {
-        startJob =
-            scope.launch {
-                val now = wallSeconds()
-                val id = advertisedId(now)
-                if (id == null) {
-                    log.add(DiagnosticEvent.Kind.ADVERTISER, "No identity to advertise yet")
-                    return@launch
-                }
-                if (!advertisingAllowed()) return@launch
-                advertiser.start(AdvertisementPayload(id))
-                rotationJob?.cancel()
-                rotationJob =
-                    scope.launch {
-                        delay(RotatingId.secondsLeft(now) * 1_000 + ROTATION_MARGIN_MILLIS)
-                        if (advertisingAllowed()) {
-                            log.add(DiagnosticEvent.Kind.ADVERTISER, "New period, new identifier")
-                            advertiser.stop()
-                            reconcile()
-                        }
-                    }
+        startJob = scope.launch {
+            val now = wallSeconds()
+            val id = advertisedId(now)
+            if (id == null) {
+                log.add(DiagnosticEvent.Kind.ADVERTISER, "No identity to advertise yet")
+                return@launch
             }
+            if (!advertisingAllowed()) return@launch
+            advertiser.start(AdvertisementPayload(id))
+            rotationJob?.cancel()
+            rotationJob = scope.launch {
+                delay(RotatingId.secondsLeft(now) * 1_000 + ROTATION_MARGIN_MILLIS)
+                if (advertisingAllowed()) {
+                    log.add(DiagnosticEvent.Kind.ADVERTISER, "New period, new identifier")
+                    advertiser.stop()
+                    reconcile()
+                }
+            }
+        }
     }
 
     private fun onSighting(sighting: Sighting) {
         val id = sighting.temporaryId
-        val key =
-            resolver.resolve(id)?.let { NearbyKey.Peer(it) } ?: NearbyKey.Unknown(id)
+        val key = resolver.resolve(id)?.let { NearbyKey.Peer(it) } ?: NearbyKey.Unknown(id)
         val who = if (key is NearbyKey.Peer) "paired phone" else "device"
         if (tracker.record(sighting, key)) {
             log.add(DiagnosticEvent.Kind.SIGHTING, "New $who, ${sighting.rssi} dBm", id.toHex())

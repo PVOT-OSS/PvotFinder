@@ -95,17 +95,27 @@ object SelfReport {
         )
     }
 
-    /** Every tag a phone with [beaconSecret] may have used between [fromSeconds] and [toSeconds]. */
+    /**
+     * Every tag a phone with [beaconSecret] may have used between [fromSeconds] and [toSeconds].
+     */
     fun tags(beaconSecret: ByteArray, fromSeconds: Long, toSeconds: Long): Map<String, Long> =
         (RotatingId.period(fromSeconds)..RotatingId.period(toSeconds)).associateBy {
             tag(beaconSecret, it).toHex()
         }
 
     fun filter(tagValues: Collection<String>, sinceSeconds: Long): Filter =
-        Filter(kinds = listOf(KIND), tags = mapOf(TAG[0] to tagValues.toList()), since = sinceSeconds)
+        Filter(
+            kinds = listOf(KIND),
+            tags = mapOf(TAG[0] to tagValues.toList()),
+            since = sinceSeconds,
+        )
 
     /** Opens [event] if one of [tagPeriods] (from [tags]) matches it. */
-    fun open(beaconSecret: ByteArray, tagPeriods: Map<String, Long>, event: Event): ReportedLocation? {
+    fun open(
+        beaconSecret: ByteArray,
+        tagPeriods: Map<String, Long>,
+        event: Event,
+    ): ReportedLocation? {
         if (event.kind != KIND) return null
         val period = event.tagValues(TAG).firstNotNullOfOrNull { tagPeriods[it] } ?: return null
         val report =

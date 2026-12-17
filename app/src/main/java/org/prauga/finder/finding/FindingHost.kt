@@ -6,8 +6,8 @@ package org.prauga.finder.finding
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -64,18 +64,17 @@ class FindingHost(
             return
         }
         server = gattServer
-        acceptJob =
-            scope.launch {
-                while (true) {
-                    val link =
-                        try {
-                            gattServer.accept()
-                        } catch (e: Exception) {
-                            break
-                        }
-                    launch { serve(link) }
-                }
+        acceptJob = scope.launch {
+            while (true) {
+                val link =
+                    try {
+                        gattServer.accept()
+                    } catch (e: Exception) {
+                        break
+                    }
+                launch { serve(link) }
             }
+        }
     }
 
     private fun close() {

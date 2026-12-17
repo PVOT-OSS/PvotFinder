@@ -79,7 +79,9 @@ fun PhoneCard(
             ) {
                 if (phone.presence != Presence.Away) {
                     PvotButton(
-                        stringResource(if (phone.ringing) R.string.find_stop else R.string.find_ring),
+                        stringResource(
+                            if (phone.ringing) R.string.find_stop else R.string.find_ring
+                        ),
                         if (phone.ringing) onStopSound else onPlaySound,
                         Modifier.weight(1f),
                         enabled = !phone.busy,

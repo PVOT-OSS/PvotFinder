@@ -91,7 +91,9 @@ private constructor(private val channel: MessageChannel, private val transport: 
     }
 
     companion object {
-        /** Runs `KK` with the phone that advertised [advertisedId]; throws when it is not that peer. */
+        /**
+         * Runs `KK` with the phone that advertised [advertisedId]; throws when it is not that peer.
+         */
         suspend fun open(
             channel: MessageChannel,
             staticKey: Dh25519,

@@ -30,7 +30,8 @@ class Reporter(
     /** Runs until cancelled. */
     suspend fun run() {
         while (true) {
-            val reported = !settings.enabled.value || settings.boards.value.isEmpty() || reportOnce()
+            val reported =
+                !settings.enabled.value || settings.boards.value.isEmpty() || reportOnce()
             delay(if (reported) SelfReport.INTERVAL_SECONDS * 1_000 else RETRY_MILLIS)
         }
     }

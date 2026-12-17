@@ -50,11 +50,10 @@ class Ringer(private val context: Context, private val scope: CoroutineScope) {
                 prepare()
                 start()
             }
-        stopJob =
-            scope.launch {
-                delay(seconds * 1_000L)
-                stop()
-            }
+        stopJob = scope.launch {
+            delay(seconds * 1_000L)
+            stop()
+        }
         return true
     }
 

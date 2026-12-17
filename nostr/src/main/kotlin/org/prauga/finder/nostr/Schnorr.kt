@@ -13,8 +13,10 @@ import java.security.SecureRandom
  * Not constant time: only for throwaway keys made for a single event, which have nothing to leak.
  */
 object Schnorr {
-    private val P = BigInteger("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F", 16)
-    private val N = BigInteger("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141", 16)
+    private val P =
+        BigInteger("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F", 16)
+    private val N =
+        BigInteger("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141", 16)
     private val G =
         Point(
             BigInteger("79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798", 16),
@@ -66,7 +68,13 @@ object Schnorr {
         val s = BigInteger(1, signature.copyOfRange(32, 64))
         if (r >= P || s >= N) return false
         val e =
-            BigInteger(1, taggedHash("BIP0340/challenge", signature.copyOfRange(0, 32) + publicKey + message))
+            BigInteger(
+                    1,
+                    taggedHash(
+                        "BIP0340/challenge",
+                        signature.copyOfRange(0, 32) + publicKey + message,
+                    ),
+                )
                 .mod(N)
         val result = add(multiply(G, s), multiply(point, N - e)) ?: return false
         return !result.y.testBit(0) && result.x == r

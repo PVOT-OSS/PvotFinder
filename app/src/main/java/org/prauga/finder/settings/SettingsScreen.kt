@@ -153,13 +153,17 @@ fun SettingsScreen(
                     Modifier.padding(PvotSpacing.L),
                     verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
                 ) {
-                    Text(stringResource(R.string.forget_after), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.forget_after),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
                     PvotSegmentedControl(
                         options =
                             timeoutOptions.map {
                                 stringResource(R.string.seconds_short, (it / 1_000).toInt())
                             },
-                        selectedIndex = timeoutOptions.indexOf(state.timeoutMillis).coerceAtLeast(0),
+                        selectedIndex =
+                            timeoutOptions.indexOf(state.timeoutMillis).coerceAtLeast(0),
                         onSelect = { onEvent(SettingsEvent.SetTimeout(timeoutOptions[it])) },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -183,8 +187,10 @@ fun SettingsScreen(
                         summary =
                             when {
                                 !state.reportsOnline -> stringResource(R.string.report_online_off)
-                                !state.findable -> stringResource(R.string.report_online_needs_findable)
-                                state.boards == 0 -> stringResource(R.string.report_online_needs_boards)
+                                !state.findable ->
+                                    stringResource(R.string.report_online_needs_findable)
+                                state.boards == 0 ->
+                                    stringResource(R.string.report_online_needs_boards)
                                 else -> stringResource(R.string.report_online_on)
                             },
                     )
@@ -194,7 +200,12 @@ fun SettingsScreen(
                         title = stringResource(R.string.boards),
                         value =
                             if (state.boards == 0) stringResource(R.string.boards_none)
-                            else pluralStringResource(R.plurals.boards_count, state.boards, state.boards),
+                            else
+                                pluralStringResource(
+                                    R.plurals.boards_count,
+                                    state.boards,
+                                    state.boards,
+                                ),
                         onClick = onOpenBoards,
                     )
                 }
@@ -296,7 +307,11 @@ fun SettingsScreen(
             Modifier.fillMaxWidth(),
             style = PvotDialogActionStyle.Destructive,
         )
-        PvotDialogAction(stringResource(R.string.cancel), { resetting = false }, Modifier.fillMaxWidth())
+        PvotDialogAction(
+            stringResource(R.string.cancel),
+            { resetting = false },
+            Modifier.fillMaxWidth(),
+        )
     }
 }
 

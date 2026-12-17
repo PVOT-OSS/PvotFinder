@@ -11,6 +11,7 @@ import android.provider.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import okhttp3.OkHttpClient
 import org.prauga.finder.bluetooth.AdapterStateSource
 import org.prauga.finder.bluetooth.AndroidBleAdvertiser
 import org.prauga.finder.bluetooth.AndroidBleScanner
@@ -18,11 +19,11 @@ import org.prauga.finder.bluetooth.BluetoothPermissions
 import org.prauga.finder.bluetooth.DiagnosticsLog
 import org.prauga.finder.bluetooth.DiscoveryController
 import org.prauga.finder.bluetooth.ScanStartGuard
+import org.prauga.finder.bluetooth.gatt.GattMessageClient
+import org.prauga.finder.bluetooth.gatt.GattMessageServer
 import org.prauga.finder.bluetooth.pairing.PairingClient
 import org.prauga.finder.bluetooth.pairing.PairingServer
 import org.prauga.finder.bluetooth.protocol.RotatingId
-import org.prauga.finder.bluetooth.gatt.GattMessageClient
-import org.prauga.finder.bluetooth.gatt.GattMessageServer
 import org.prauga.finder.finding.Findable
 import org.prauga.finder.finding.Finder
 import org.prauga.finder.finding.FindingHost
@@ -32,7 +33,6 @@ import org.prauga.finder.finding.LocationFinder
 import org.prauga.finder.finding.PeerIds
 import org.prauga.finder.finding.Ringer
 import org.prauga.finder.identity.IdentityRepository
-import okhttp3.OkHttpClient
 import org.prauga.finder.pairing.PairingController
 import org.prauga.finder.reports.ReportFetcher
 import org.prauga.finder.reports.ReportSettings
@@ -60,18 +60,20 @@ class AppContainer(context: Context) {
 
     val discovery =
         DiscoveryController(
-            scope = scope,
-            adapterStates = AdapterStateSource(context, adapter).states,
-            permissionSource = permissions::current,
-            advertiser = AndroidBleAdvertiser(adapter, permissions, diagnostics),
-            scanner = AndroidBleScanner(adapter, permissions, diagnostics, scope, guard = scanGuard),
-            log = diagnostics,
-            elapsedClock = SystemClock::elapsedRealtime,
-            advertisedId = { seconds ->
-                val secret = identity.beaconSecret()
-                RotatingId.forPeriod(secret, RotatingId.period(seconds)).also { secret.fill(0) }
-            },
-        ).also { it.resolver = peerIds }
+                scope = scope,
+                adapterStates = AdapterStateSource(context, adapter).states,
+                permissionSource = permissions::current,
+                advertiser = AndroidBleAdvertiser(adapter, permissions, diagnostics),
+                scanner =
+                    AndroidBleScanner(adapter, permissions, diagnostics, scope, guard = scanGuard),
+                log = diagnostics,
+                elapsedClock = SystemClock::elapsedRealtime,
+                advertisedId = { seconds ->
+                    val secret = identity.beaconSecret()
+                    RotatingId.forPeriod(secret, RotatingId.period(seconds)).also { secret.fill(0) }
+                },
+            )
+            .also { it.resolver = peerIds }
 
     val findable = Findable(context, discovery)
 

@@ -20,7 +20,9 @@ import org.prauga.finder.bluetooth.RssiSample
 private const val MIN_DBM = -100f
 private const val MAX_DBM = -20f
 
-/** RSSI over the last [windowMillis] up to [now], stronger signal higher, clamped to -100..-20 dBm. */
+/**
+ * RSSI over the last [windowMillis] up to [now], stronger signal higher, clamped to -100..-20 dBm.
+ */
 @Composable
 fun RssiChart(
     samples: List<RssiSample>,
@@ -47,10 +49,11 @@ fun RssiChart(
                     Offset(x, size.height * (MAX_DBM - dbm) / (MAX_DBM - MIN_DBM))
                 }
         if (points.isEmpty()) return@Canvas
-        val path = Path().apply {
-            moveTo(points.first().x, points.first().y)
-            points.drop(1).forEach { lineTo(it.x, it.y) }
-        }
+        val path =
+            Path().apply {
+                moveTo(points.first().x, points.first().y)
+                points.drop(1).forEach { lineTo(it.x, it.y) }
+            }
         drawPath(
             path,
             line,

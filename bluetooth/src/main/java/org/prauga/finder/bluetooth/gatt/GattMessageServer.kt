@@ -51,7 +51,8 @@ class GattMessageServer(
     private val characteristic =
         BluetoothGattCharacteristic(
             characteristicUuid,
-            BluetoothGattCharacteristic.PROPERTY_WRITE or BluetoothGattCharacteristic.PROPERTY_NOTIFY,
+            BluetoothGattCharacteristic.PROPERTY_WRITE or
+                BluetoothGattCharacteristic.PROPERTY_NOTIFY,
             BluetoothGattCharacteristic.PERMISSION_WRITE,
         )
 
@@ -71,8 +72,7 @@ class GattMessageServer(
                 BluetoothGattDescriptor.PERMISSION_READ or BluetoothGattDescriptor.PERMISSION_WRITE,
             )
         )
-        val service =
-            BluetoothGattService(serviceUuid, BluetoothGattService.SERVICE_TYPE_PRIMARY)
+        val service = BluetoothGattService(serviceUuid, BluetoothGattService.SERVICE_TYPE_PRIMARY)
         service.addCharacteristic(characteristic)
         gattServer.addService(service)
         if (serviceAdded.await() != BluetoothGatt.GATT_SUCCESS) {
@@ -98,7 +98,11 @@ class GattMessageServer(
                 serviceAdded.complete(status)
             }
 
-            override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
+            override fun onConnectionStateChange(
+                device: BluetoothDevice,
+                status: Int,
+                newState: Int,
+            ) {
                 if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                     links.remove(device.address)?.fail()
                     log.add(DiagnosticEvent.Kind.ADVERTISER, "$name client disconnected")
@@ -173,10 +177,7 @@ class GattMessageServer(
                 offset: Int,
                 value: ByteArray,
             ) {
-                val ok =
-                    characteristic.uuid == characteristicUuid &&
-                        !preparedWrite &&
-                        offset == 0
+                val ok = characteristic.uuid == characteristicUuid && !preparedWrite && offset == 0
                 if (responseNeeded) {
                     server?.sendResponse(
                         device,
@@ -224,15 +225,18 @@ class GattMessageServer(
         override suspend fun send(message: ByteArray) {
             val gattServer = server ?: throw IOException("Server closed")
             for (chunk in Framing.chunks(message, mtu - ATT_OVERHEAD)) {
-                val result = gattServer.notifyCharacteristicChanged(device, characteristic, false, chunk)
-                if (result != BluetoothGatt.GATT_SUCCESS) throw IOException("Notify failed: $result")
+                val result =
+                    gattServer.notifyCharacteristicChanged(device, characteristic, false, chunk)
+                if (result != BluetoothGatt.GATT_SUCCESS)
+                    throw IOException("Notify failed: $result")
                 val status =
                     try {
                         sent.receive()
                     } catch (e: ClosedReceiveChannelException) {
                         throw IOException("Disconnected", e)
                     }
-                if (status != BluetoothGatt.GATT_SUCCESS) throw IOException("Notify failed: $status")
+                if (status != BluetoothGatt.GATT_SUCCESS)
+                    throw IOException("Notify failed: $status")
             }
         }
 

@@ -30,14 +30,22 @@ class SchnorrTest {
             val signature = hex(f[5])
             val expected = f[6] == "TRUE"
             if (secret.isNotEmpty()) {
-                assertArrayEquals("vector $index public key", publicKey, Schnorr.publicKey(hex(secret)))
+                assertArrayEquals(
+                    "vector $index public key",
+                    publicKey,
+                    Schnorr.publicKey(hex(secret)),
+                )
                 assertArrayEquals(
                     "vector $index signature",
                     signature,
                     Schnorr.sign(hex(secret), message, hex(f[3])),
                 )
             }
-            assertEquals("vector $index verify", expected, Schnorr.verify(publicKey, message, signature))
+            assertEquals(
+                "vector $index verify",
+                expected,
+                Schnorr.verify(publicKey, message, signature),
+            )
         }
     }
 

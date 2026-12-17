@@ -52,9 +52,10 @@ class ReportFetcher(
         scope.launch {
             val now = System.currentTimeMillis() / 1_000
             val since = now - SelfReport.KEEP_SECONDS
-            val peers = identity.peerSecrets().map { (id, secret) ->
-                Triple(id, secret, SelfReport.tags(secret, since, now))
-            }
+            val peers =
+                identity.peerSecrets().map { (id, secret) ->
+                    Triple(id, secret, SelfReport.tags(secret, since, now))
+                }
             var reached = 0
             var added = 0
             for (board in boards) {
@@ -65,19 +66,21 @@ class ReportFetcher(
                             for ((id, secret, tags) in peers) {
                                 for (batch in tags.keys.chunked(BATCH)) {
                                     for (event in client.query(SelfReport.filter(batch, since))) {
-                                        val location = SelfReport.open(secret, tags, event) ?: continue
-                                        val new = identity.addReport(
-                                            id,
-                                            Report(
-                                                event.id,
-                                                location.latitude,
-                                                location.longitude,
-                                                location.accuracyMetres,
-                                                location.takenAtSeconds,
-                                                location.batteryPercent,
-                                            ),
-                                            now,
-                                        )
+                                        val location =
+                                            SelfReport.open(secret, tags, event) ?: continue
+                                        val new =
+                                            identity.addReport(
+                                                id,
+                                                Report(
+                                                    event.id,
+                                                    location.latitude,
+                                                    location.longitude,
+                                                    location.accuracyMetres,
+                                                    location.takenAtSeconds,
+                                                    location.batteryPercent,
+                                                ),
+                                                now,
+                                            )
                                         if (new) added++
                                     }
                                 }
@@ -96,7 +99,10 @@ class ReportFetcher(
                 }
             }
             peers.forEach { it.second.fill(0) }
-            log.add(DiagnosticEvent.Kind.SCANNER, "Fetched reports from $reached of ${boards.size} boards")
+            log.add(
+                DiagnosticEvent.Kind.SCANNER,
+                "Fetched reports from $reached of ${boards.size} boards",
+            )
             _state.value = FetchState.Done(reached, boards.size, added)
         }
     }

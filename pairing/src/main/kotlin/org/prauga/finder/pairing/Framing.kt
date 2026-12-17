@@ -5,7 +5,9 @@ package org.prauga.finder.pairing
 
 import java.io.ByteArrayOutputStream
 
-/** Length-prefixed messages over a stream of small chunks, such as GATT writes and notifications. */
+/**
+ * Length-prefixed messages over a stream of small chunks, such as GATT writes and notifications.
+ */
 object Framing {
     const val MAX_MESSAGE = 0xFFFF
 

@@ -24,8 +24,8 @@ import org.prauga.finder.MainActivity
 import org.prauga.finder.R
 
 /**
- * Keeps this phone advertising and answering its paired phones while no screen of the app is
- * shown. Runs only while the user has "Let my phones find this one" on.
+ * Keeps this phone advertising and answering its paired phones while no screen of the app is shown.
+ * Runs only while the user has "Let my phones find this one" on.
  */
 class FindableService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

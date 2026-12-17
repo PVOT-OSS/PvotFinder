@@ -63,7 +63,11 @@ class FindingTest {
         assertEquals(Reply.OK, session.request(Command.StopRing))
 
         assertEquals(
-            listOf("owner" to Command.Ping, "owner" to Command.Ring(30), "owner" to Command.StopRing),
+            listOf(
+                "owner" to Command.Ping,
+                "owner" to Command.Ring(30),
+                "owner" to Command.StopRing,
+            ),
             handled,
         )
         serving.cancel()
@@ -74,7 +78,9 @@ class FindingTest {
         val (client, server) = pipes()
         val stranger = SoftwareX25519.generate()
         val serving = async {
-            runCatching { FindingServer(found).serve(server, peers, listOf(id)) { _, _ -> Reply.OK } }
+            runCatching {
+                FindingServer(found).serve(server, peers, listOf(id)) { _, _ -> Reply.OK }
+            }
         }
 
         client.send(
@@ -95,9 +101,13 @@ class FindingTest {
     fun `an identifier the phone never advertised is refused`() = runTest {
         val (client, server) = pipes()
         val serving = async {
-            runCatching { FindingServer(found).serve(server, peers, listOf(oldId)) { _, _ -> Reply.OK } }
+            runCatching {
+                FindingServer(found).serve(server, peers, listOf(oldId)) { _, _ -> Reply.OK }
+            }
         }
-        val opening = async { runCatching { FindingClient.open(client, owner, found.publicKey, id) } }
+        val opening = async {
+            runCatching { FindingClient.open(client, owner, found.publicKey, id) }
+        }
 
         assertTrue(serving.await().exceptionOrNull() is FindingException)
         opening.cancel()
@@ -107,7 +117,9 @@ class FindingTest {
     fun `a replayed session cannot issue commands`() = runTest {
         val (client, server) = pipes()
         val serving = async {
-            runCatching { FindingServer(found).serve(server, peers, listOf(id)) { _, _ -> Reply.OK } }
+            runCatching {
+                FindingServer(found).serve(server, peers, listOf(id)) { _, _ -> Reply.OK }
+            }
         }
         FindingClient.open(client, owner, found.publicKey, id).request(Command.Ring(10))
         serving.cancel()

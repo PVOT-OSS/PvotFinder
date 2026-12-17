@@ -119,7 +119,10 @@ private constructor(
     ) = coroutineScope {
         val remote = async { receive(transport) }
         val local = async { ask(check) }
-        val first = select { remote.onAwait { it }; local.onAwait { it } }
+        val first = select {
+            remote.onAwait { it }
+            local.onAwait { it }
+        }
         val localOk: Boolean
         val remoteMessage: TransportMessage
         if (first is TransportMessage) {

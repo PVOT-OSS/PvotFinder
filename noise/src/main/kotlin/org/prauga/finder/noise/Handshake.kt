@@ -73,7 +73,11 @@ internal class Pattern(
                         ),
                     ),
                 "KN" to
-                    Pattern(true, false, listOf(listOf(Token.E), listOf(Token.E, Token.EE, Token.SE))),
+                    Pattern(
+                        true,
+                        false,
+                        listOf(listOf(Token.E), listOf(Token.E, Token.EE, Token.SE)),
+                    ),
             )
 
         /** Parses names like `XXpsk0` or `KK`; only the patterns above are supported. */
@@ -84,14 +88,18 @@ internal class Pattern(
             val pattern =
                 base[match.groupValues[1]] ?: throw NoiseException("Unsupported pattern $name")
             val pskPositions =
-                match.groupValues[2].split("+").filter { it.isNotEmpty() }.map {
-                    it.removePrefix("psk").toInt()
-                }
+                match.groupValues[2]
+                    .split("+")
+                    .filter { it.isNotEmpty() }
+                    .map {
+                        it.removePrefix("psk").toInt()
+                    }
             val messages = pattern.messages.map { it.toMutableList() }
             for (position in pskPositions) {
                 if (position == 0) messages[0].add(0, Token.PSK)
-                else messages.getOrNull(position - 1)?.add(Token.PSK)
-                    ?: throw NoiseException("Unsupported pattern $name")
+                else
+                    messages.getOrNull(position - 1)?.add(Token.PSK)
+                        ?: throw NoiseException("Unsupported pattern $name")
             }
             return Pattern(pattern.initiatorPreKnown, pattern.responderPreKnown, messages)
         }
@@ -129,19 +137,26 @@ class NoiseHandshake(
             throw NoiseException("Pattern needs a 32-byte PSK")
         }
         symmetric.mixHash(prologue)
-        val localPre = if (initiator) this.pattern.initiatorPreKnown else this.pattern.responderPreKnown
-        val remotePre = if (initiator) this.pattern.responderPreKnown else this.pattern.initiatorPreKnown
+        val localPre =
+            if (initiator) this.pattern.initiatorPreKnown else this.pattern.responderPreKnown
+        val remotePre =
+            if (initiator) this.pattern.responderPreKnown else this.pattern.initiatorPreKnown
         val initiatorPre = if (initiator) localPre else remotePre
         val responderPre = if (initiator) remotePre else localPre
         if (localPre && staticKey == null) throw NoiseException("Pattern needs our static key")
-        if (remotePre && remoteStatic == null) throw NoiseException("Pattern needs their static key")
+        if (remotePre && remoteStatic == null)
+            throw NoiseException("Pattern needs their static key")
         val localKey = staticKey?.publicKey
         val remoteKey = remoteStatic
         if (initiatorPre) {
-            symmetric.mixHash(checkNotNull(if (initiator) localKey else remoteKey) { "Pre-known key" })
+            symmetric.mixHash(
+                checkNotNull(if (initiator) localKey else remoteKey) { "Pre-known key" }
+            )
         }
         if (responderPre) {
-            symmetric.mixHash(checkNotNull(if (initiator) remoteKey else localKey) { "Pre-known key" })
+            symmetric.mixHash(
+                checkNotNull(if (initiator) remoteKey else localKey) { "Pre-known key" }
+            )
         }
     }
 
@@ -198,7 +213,8 @@ class NoiseHandshake(
                         if (pattern.hasPsk) symmetric.mixKey(re)
                     }
                     Token.S -> {
-                        val length = X25519.KEY_SIZE + if (symmetric.hasKey) ChaChaPoly.TAG_LEN else 0
+                        val length =
+                            X25519.KEY_SIZE + if (symmetric.hasKey) ChaChaPoly.TAG_LEN else 0
                         remoteStatic = symmetric.decryptAndHash(take(length))
                     }
                     Token.PSK -> symmetric.mixKeyAndHash(requirePsk())
@@ -233,11 +249,13 @@ class NoiseHandshake(
             }
             Token.ES -> {
                 local = if (initiator) requireNotNull(ephemeral) else requireNotNull(staticKey)
-                remote = if (initiator) requireNotNull(remoteStatic) else requireNotNull(remoteEphemeral)
+                remote =
+                    if (initiator) requireNotNull(remoteStatic) else requireNotNull(remoteEphemeral)
             }
             Token.SE -> {
                 local = if (initiator) requireNotNull(staticKey) else requireNotNull(ephemeral)
-                remote = if (initiator) requireNotNull(remoteEphemeral) else requireNotNull(remoteStatic)
+                remote =
+                    if (initiator) requireNotNull(remoteEphemeral) else requireNotNull(remoteStatic)
             }
             Token.SS -> {
                 local = requireNotNull(staticKey)
@@ -254,7 +272,8 @@ class NoiseHandshake(
 }
 
 /** The two directions of a finished handshake. */
-class NoiseTransport internal constructor(
+class NoiseTransport
+internal constructor(
     private val send: CipherState,
     private val receive: CipherState,
 ) {

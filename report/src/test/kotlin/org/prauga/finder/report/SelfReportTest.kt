@@ -29,14 +29,19 @@ class SelfReportTest {
 
         assertNull(SelfReport.open(ByteArray(32), 5, sealed))
         assertNull(SelfReport.open(secret, 6, sealed))
-        assertNull(SelfReport.open(secret, 5, sealed.copyOf().also { it[20] = (it[20] + 1).toByte() }))
+        assertNull(
+            SelfReport.open(secret, 5, sealed.copyOf().also { it[20] = (it[20] + 1).toByte() })
+        )
         assertNull(SelfReport.open(secret, 5, sealed.copyOf(43)))
     }
 
     @Test
     fun `tags change every period and differ between phones`() {
         assertNotEquals(SelfReport.tag(secret, 5).toList(), SelfReport.tag(secret, 6).toList())
-        assertNotEquals(SelfReport.tag(secret, 5).toList(), SelfReport.tag(ByteArray(32), 5).toList())
+        assertNotEquals(
+            SelfReport.tag(secret, 5).toList(),
+            SelfReport.tag(ByteArray(32), 5).toList(),
+        )
         assertEquals(16, SelfReport.tag(secret, 5).size)
     }
 
@@ -48,8 +53,17 @@ class SelfReportTest {
 
         assertTrue(event.isValid())
         assertEquals(location, SelfReport.open(secret, tags, event))
-        assertNull(SelfReport.open(ByteArray(32) { 1 }, SelfReport.tags(ByteArray(32) { 1 }, now - 3_600, now), event))
-        assertEquals(listOf((now + SelfReport.KEEP_SECONDS).toString()), event.tagValues("expiration"))
+        assertNull(
+            SelfReport.open(
+                ByteArray(32) { 1 },
+                SelfReport.tags(ByteArray(32) { 1 }, now - 3_600, now),
+                event,
+            )
+        )
+        assertEquals(
+            listOf((now + SelfReport.KEEP_SECONDS).toString()),
+            event.tagValues("expiration"),
+        )
         assertTrue(RotatingId.period(now) in tags.values)
     }
 

@@ -187,22 +187,23 @@ class DiscoveryControllerTest {
     }
 
     @Test
-    fun `advertising restarts with a new identifier when the period ends`() = runControllerTest { c ->
-        c.setForeground(true)
-        c.setAdvertising(true)
-        assertEquals(1, advertiser.started.size)
+    fun `advertising restarts with a new identifier when the period ends`() =
+        runControllerTest { c ->
+            c.setForeground(true)
+            c.setAdvertising(true)
+            assertEquals(1, advertiser.started.size)
 
-        advanceTimeBy(23_000)
-        runCurrent()
-        assertEquals(1, advertiser.started.size)
+            advanceTimeBy(23_000)
+            runCurrent()
+            assertEquals(1, advertiser.started.size)
 
-        advanceTimeBy(1_501)
-        runCurrent()
-        assertEquals(2, advertiser.started.size)
-        assertEquals(1, advertiser.stops)
-        assertEquals(RotatingId.period(idRequests[0]) + 1, RotatingId.period(idRequests[1]))
-        assertNotEquals(advertiser.started[0].temporaryId, advertiser.started[1].temporaryId)
-    }
+            advanceTimeBy(1_501)
+            runCurrent()
+            assertEquals(2, advertiser.started.size)
+            assertEquals(1, advertiser.stops)
+            assertEquals(RotatingId.period(idRequests[0]) + 1, RotatingId.period(idRequests[1]))
+            assertNotEquals(advertiser.started[0].temporaryId, advertiser.started[1].temporaryId)
+        }
 
     @Test
     fun `background advertising keeps advertising without a screen but stops scanning`() =

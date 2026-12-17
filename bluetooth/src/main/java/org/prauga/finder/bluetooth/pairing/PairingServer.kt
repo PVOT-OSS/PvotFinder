@@ -64,21 +64,21 @@ class PairingServer(context: Context, private val manager: BluetoothManager, log
         advertiseCallback = cb
         try {
             advertiser.startAdvertising(
-            AdvertiseSettings.Builder()
-                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
-                .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
-                .setConnectable(true)
-                .setTimeout(0)
-                .build(),
-            AdvertiseData.Builder()
-                .setIncludeDeviceName(false)
-                .setIncludeTxPowerLevel(false)
-                .addServiceData(
-                    ParcelUuid(PairingProtocol.SERVICE_UUID),
-                    PairingProtocol.advertisement(sessionId),
-                )
-                .build(),
-            cb,
+                AdvertiseSettings.Builder()
+                    .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+                    .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
+                    .setConnectable(true)
+                    .setTimeout(0)
+                    .build(),
+                AdvertiseData.Builder()
+                    .setIncludeDeviceName(false)
+                    .setIncludeTxPowerLevel(false)
+                    .addServiceData(
+                        ParcelUuid(PairingProtocol.SERVICE_UUID),
+                        PairingProtocol.advertisement(sessionId),
+                    )
+                    .build(),
+                cb,
             )
         } catch (e: SecurityException) {
             throw IOException("Nearby devices permission missing", e)

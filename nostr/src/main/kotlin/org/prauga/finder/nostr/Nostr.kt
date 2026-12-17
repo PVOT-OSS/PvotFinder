@@ -11,11 +11,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.put
 
 /** A signed Nostr event (NIP-01). */
@@ -42,13 +42,11 @@ data class Event(
     }
 
     /** True when the id is the event's hash and the signature is by [pubkey]. */
-    fun isValid(): Boolean =
-        runCatching {
-                val expected = hash(pubkey, createdAt, kind, tags, content)
-                expected.toHex() == id &&
-                    Schnorr.verify(pubkey.hexToBytes(), expected, sig.hexToBytes())
-            }
-            .getOrDefault(false)
+    fun isValid(): Boolean = runCatching {
+        val expected = hash(pubkey, createdAt, kind, tags, content)
+        expected.toHex() == id && Schnorr.verify(pubkey.hexToBytes(), expected, sig.hexToBytes())
+    }
+        .getOrDefault(false)
 
     fun tagValues(name: String): List<String> =
         tags.filter { it.size >= 2 && it[0] == name }.map { it[1] }
@@ -64,23 +62,22 @@ data class Event(
             return Event(id.toHex(), pubkey, createdAt, kind, tags, content, sig)
         }
 
-        fun fromJson(element: JsonElement): Event? =
-            runCatching {
-                    val o = element.jsonObject
-                    Event(
-                        id = o.getValue("id").jsonPrimitive.content,
-                        pubkey = o.getValue("pubkey").jsonPrimitive.content,
-                        createdAt = o.getValue("created_at").jsonPrimitive.long,
-                        kind = o.getValue("kind").jsonPrimitive.int,
-                        tags =
-                            o.getValue("tags").jsonArray.map { tag ->
-                                tag.jsonArray.map { it.jsonPrimitive.content }
-                            },
-                        content = o.getValue("content").jsonPrimitive.content,
-                        sig = o.getValue("sig").jsonPrimitive.content,
-                    )
-                }
-                .getOrNull()
+        fun fromJson(element: JsonElement): Event? = runCatching {
+            val o = element.jsonObject
+            Event(
+                id = o.getValue("id").jsonPrimitive.content,
+                pubkey = o.getValue("pubkey").jsonPrimitive.content,
+                createdAt = o.getValue("created_at").jsonPrimitive.long,
+                kind = o.getValue("kind").jsonPrimitive.int,
+                tags =
+                    o.getValue("tags").jsonArray.map { tag ->
+                        tag.jsonArray.map { it.jsonPrimitive.content }
+                    },
+                content = o.getValue("content").jsonPrimitive.content,
+                sig = o.getValue("sig").jsonPrimitive.content,
+            )
+        }
+            .getOrNull()
 
         /** SHA-256 of the NIP-01 serialization `[0,pubkey,created_at,kind,tags,content]`. */
         internal fun hash(
@@ -156,13 +153,19 @@ class RelayClient(private val socket: RelaySocket) {
 
     /** The relay's answer: whether it stored the event, and why not. */
     suspend fun publish(event: Event): PublishResult {
-        socket.send(buildJsonArray {
-            add(JsonPrimitive("EVENT"))
-            add(event.toJson())
-        }.toString())
+        socket.send(
+            buildJsonArray {
+                add(JsonPrimitive("EVENT"))
+                add(event.toJson())
+            }
+                .toString()
+        )
         while (true) {
             val message = parse(socket.receive()) ?: continue
-            if (message.firstString() == "OK" && message.getOrNull(1)?.jsonPrimitive?.content == event.id) {
+            if (
+                message.firstString() == "OK" &&
+                    message.getOrNull(1)?.jsonPrimitive?.content == event.id
+            ) {
                 return PublishResult(
                     accepted = message.getOrNull(2)?.jsonPrimitive?.content == "true",
                     message = message.getOrNull(3)?.jsonPrimitive?.content.orEmpty(),
@@ -174,35 +177,47 @@ class RelayClient(private val socket: RelaySocket) {
     /** Stored events matching [filter], each checked for a valid id and signature. */
     suspend fun query(filter: Filter): List<Event> {
         val id = "q${next++}"
-        socket.send(buildJsonArray {
-            add(JsonPrimitive("REQ"))
-            add(JsonPrimitive(id))
-            add(filter.toJson())
-        }.toString())
+        socket.send(
+            buildJsonArray {
+                add(JsonPrimitive("REQ"))
+                add(JsonPrimitive(id))
+                add(filter.toJson())
+            }
+                .toString()
+        )
         val events = mutableListOf<Event>()
         while (true) {
             val message = parse(socket.receive()) ?: continue
             if (message.getOrNull(1)?.jsonPrimitive?.content != id) continue
             when (message.firstString()) {
                 "EVENT" ->
-                    message.getOrNull(2)?.let(Event::fromJson)?.takeIf { it.isValid() }?.let {
-                        events += it
-                    }
+                    message
+                        .getOrNull(2)
+                        ?.let(Event::fromJson)
+                        ?.takeIf { it.isValid() }
+                        ?.let {
+                            events += it
+                        }
                 "EOSE" -> break
                 "CLOSED" -> throw RelayException("Relay closed the request")
             }
         }
-        socket.send(buildJsonArray {
-            add(JsonPrimitive("CLOSE"))
-            add(JsonPrimitive(id))
-        }.toString())
+        socket.send(
+            buildJsonArray {
+                add(JsonPrimitive("CLOSE"))
+                add(JsonPrimitive(id))
+            }
+                .toString()
+        )
         return events
     }
 
     fun close() = socket.close()
 
-    private fun parse(text: String): JsonArray? =
-        runCatching { Json.parseToJsonElement(text).jsonArray }.getOrNull()
+    private fun parse(text: String): JsonArray? = runCatching {
+        Json.parseToJsonElement(text).jsonArray
+    }
+        .getOrNull()
 
     private fun JsonArray.firstString(): String? = getOrNull(0)?.jsonPrimitive?.content
 }

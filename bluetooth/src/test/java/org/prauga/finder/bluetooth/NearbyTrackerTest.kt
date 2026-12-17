@@ -35,7 +35,10 @@ class NearbyTrackerTest {
         tracker.record(seen(a, 2_000))
         tracker.record(seen(b, 3_000))
 
-        assertEquals(listOf(NearbyKey.Unknown(b), NearbyKey.Unknown(a)), tracker.snapshot().map { it.key })
+        assertEquals(
+            listOf(NearbyKey.Unknown(b), NearbyKey.Unknown(a)),
+            tracker.snapshot().map { it.key },
+        )
     }
 
     @Test
@@ -65,7 +68,10 @@ class NearbyTrackerTest {
         tracker.record(seen(b, 5_000))
 
         assertEquals(emptyList<NearbyKey>(), tracker.prune(now = 31_000, timeoutMillis = 30_000))
-        assertEquals(listOf(NearbyKey.Unknown(a)), tracker.prune(now = 31_001, timeoutMillis = 30_000))
+        assertEquals(
+            listOf(NearbyKey.Unknown(a)),
+            tracker.prune(now = 31_001, timeoutMillis = 30_000),
+        )
         assertEquals(listOf(NearbyKey.Unknown(b)), tracker.snapshot().map { it.key })
     }
 

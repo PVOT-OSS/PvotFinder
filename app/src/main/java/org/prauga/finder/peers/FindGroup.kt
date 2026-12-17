@@ -19,11 +19,11 @@ import com.prauga.pvot.designsystem.components.button.PvotButton
 import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.finder.R
-import org.prauga.finder.device.RssiChart
-import org.prauga.finder.rememberElapsedNow
 import org.prauga.finder.bluetooth.NearbyDevice
+import org.prauga.finder.device.RssiChart
 import org.prauga.finder.finding.FindState
 import org.prauga.finder.finding.Finder
+import org.prauga.finder.rememberElapsedNow
 
 /** Where a paired phone is, and the buttons to verify it and make it ring. */
 @Composable

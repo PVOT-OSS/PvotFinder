@@ -23,34 +23,33 @@ enum class AdapterState {
 }
 
 class AdapterStateSource(private val context: Context, private val adapter: BluetoothAdapter?) {
-    val states: Flow<AdapterState> =
-        callbackFlow {
-                if (adapter == null) {
-                    trySend(AdapterState.UNAVAILABLE)
-                    awaitClose {}
-                    return@callbackFlow
+    val states: Flow<AdapterState> = callbackFlow {
+        if (adapter == null) {
+            trySend(AdapterState.UNAVAILABLE)
+            awaitClose {}
+            return@callbackFlow
+        }
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    val state =
+                        intent.getIntExtra(
+                            BluetoothAdapter.EXTRA_STATE,
+                            BluetoothAdapter.ERROR,
+                        )
+                    trySend(map(state))
                 }
-                val receiver =
-                    object : BroadcastReceiver() {
-                        override fun onReceive(context: Context, intent: Intent) {
-                            val state =
-                                intent.getIntExtra(
-                                    BluetoothAdapter.EXTRA_STATE,
-                                    BluetoothAdapter.ERROR,
-                                )
-                            trySend(map(state))
-                        }
-                    }
-                ContextCompat.registerReceiver(
-                    context,
-                    receiver,
-                    IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
-                    ContextCompat.RECEIVER_NOT_EXPORTED,
-                )
-                trySend(map(adapter.state))
-                awaitClose { context.unregisterReceiver(receiver) }
             }
-            .distinctUntilChanged()
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        trySend(map(adapter.state))
+        awaitClose { context.unregisterReceiver(receiver) }
+    }
+        .distinctUntilChanged()
 
     private fun map(state: Int): AdapterState =
         when (state) {

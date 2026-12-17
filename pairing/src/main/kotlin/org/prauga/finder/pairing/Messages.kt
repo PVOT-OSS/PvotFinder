@@ -3,8 +3,8 @@
 
 package org.prauga.finder.pairing
 
-import java.nio.ByteBuffer
 import java.nio.BufferUnderflowException
+import java.nio.ByteBuffer
 
 class PairingException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
@@ -33,8 +33,8 @@ data class PeerInfo(val deviceId: ByteArray, val name: String, val appVersion: S
             name == other.name &&
             appVersion == other.appVersion
 
-    override fun hashCode(): Int = 31 * (31 * deviceId.contentHashCode() + name.hashCode()) +
-        appVersion.hashCode()
+    override fun hashCode(): Int =
+        31 * (31 * deviceId.contentHashCode() + name.hashCode()) + appVersion.hashCode()
 
     companion object {
         const val DEVICE_ID_SIZE = 16
