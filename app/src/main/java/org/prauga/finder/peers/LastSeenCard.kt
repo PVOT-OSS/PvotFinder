@@ -29,6 +29,8 @@ import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.util.Locale
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import org.prauga.finder.R
 import org.prauga.finder.identity.IdentityRepository
 import org.prauga.finder.identity.LastSeen
@@ -43,67 +45,74 @@ fun LastSeenCard(
 ) {
     val flow = remember(deviceIdHex) { identity.lastSeen(deviceIdHex) }
     val entries by flow.collectAsStateWithLifecycle(emptyList())
-    val context = LocalContext.current
-    val newest = entries.firstOrNull()
-
     Column(modifier, verticalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
-        PvotCard(Modifier.fillMaxWidth()) {
-            Column(
-                Modifier.padding(PvotSpacing.L),
-                verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
-            ) {
-                if (newest == null) {
-                    Text(
-                        stringResource(R.string.last_seen_none_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        stringResource(R.string.last_seen_none, peerName),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    return@Column
-                }
+        NewestCard(entries.firstOrNull(), peerName)
+        val earlier = remember(entries) { entries.drop(1).toImmutableList() }
+        if (earlier.isNotEmpty()) EarlierGroup(earlier, peerName)
+    }
+}
+
+@Composable
+private fun NewestCard(newest: LastSeen?, peerName: String) {
+    val context = LocalContext.current
+    PvotCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(PvotSpacing.L),
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+        ) {
+            if (newest == null) {
                 Text(
-                    stringResource(R.string.last_seen_title, relative(newest.seenAtMillis)),
+                    stringResource(R.string.last_seen_none_title),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    describe(context, newest),
+                    stringResource(R.string.last_seen_none, peerName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                val lat = newest.latitude
-                val lon = newest.longitude
-                if (lat != null && lon != null) {
-                    PvotButton(
-                        stringResource(R.string.open_in_maps),
-                        { openMap(context, lat, lon, peerName) },
-                        Modifier.fillMaxWidth(),
-                        style = PvotButtonStyle.Tonal,
-                    )
-                }
+                return@Column
+            }
+            Text(
+                stringResource(R.string.last_seen_title, relative(newest.seenAtMillis)),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                describe(context, newest),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val lat = newest.latitude
+            val lon = newest.longitude
+            if (lat != null && lon != null) {
+                PvotButton(
+                    stringResource(R.string.open_in_maps),
+                    { openMap(context, lat, lon, peerName) },
+                    Modifier.fillMaxWidth(),
+                    style = PvotButtonStyle.Tonal,
+                )
             }
         }
-        val earlier = entries.drop(1)
-        if (earlier.isNotEmpty()) {
-            PvotListGroup(title = stringResource(R.string.last_seen_earlier)) {
-                earlier.forEach { entry ->
-                    item {
-                        val lat = entry.latitude
-                        val lon = entry.longitude
-                        PvotListRow(
-                            title = time(context, entry.seenAtMillis),
-                            supportingText = describe(context, entry),
-                            onClick =
-                                if (lat != null && lon != null) {
-                                    { openMap(context, lat, lon, peerName) }
-                                } else {
-                                    null
-                                },
-                        )
-                    }
-                }
+    }
+}
+
+@Composable
+private fun EarlierGroup(earlier: ImmutableList<LastSeen>, peerName: String) {
+    val context = LocalContext.current
+    PvotListGroup(title = stringResource(R.string.last_seen_earlier)) {
+        earlier.forEach { entry ->
+            item {
+                val lat = entry.latitude
+                val lon = entry.longitude
+                PvotListRow(
+                    title = time(context, entry.seenAtMillis),
+                    supportingText = describe(context, entry),
+                    onClick =
+                        if (lat != null && lon != null) {
+                            { openMap(context, lat, lon, peerName) }
+                        } else {
+                            null
+                        },
+                )
             }
         }
     }

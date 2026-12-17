@@ -36,15 +36,13 @@ fun FindGroup(
     finder: Finder,
     modifier: Modifier = Modifier,
 ) {
+    val verified =
+        state is FindState.Verified || state == FindState.Ringing || state == FindState.RingStopped
     PvotCard(modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(PvotSpacing.L),
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
         ) {
-            val verified =
-                state is FindState.Verified ||
-                    state == FindState.Ringing ||
-                    state == FindState.RingStopped
             Text(
                 when {
                     nearby == null -> stringResource(R.string.find_not_nearby)
@@ -57,17 +55,7 @@ fun FindGroup(
                     else MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                stringResource(
-                    when {
-                        nearby == null -> R.string.find_not_nearby_hint
-                        state == FindState.Working -> R.string.find_working
-                        state == FindState.Ringing -> R.string.find_ringing
-                        state == FindState.RingStopped -> R.string.find_ring_stopped
-                        state is FindState.Failed -> failure(state.reason)
-                        verified -> R.string.find_verified_hint
-                        else -> R.string.find_maybe_hint
-                    }
-                ),
+                stringResource(hint(nearby, state, verified)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -79,35 +67,53 @@ fun FindGroup(
                     description = stringResource(R.string.signal_chart),
                     modifier = Modifier.fillMaxWidth().height(120.dp),
                 )
-                val idle = state != FindState.Working
-                if (!verified) {
-                    PvotButton(
-                        stringResource(R.string.find_verify),
-                        { finder.verify(deviceIdHex) },
-                        Modifier.fillMaxWidth(),
-                        style = PvotButtonStyle.Tonal,
-                        enabled = idle,
-                    )
-                }
-                if (state == FindState.Ringing) {
-                    PvotButton(
-                        stringResource(R.string.find_stop),
-                        { finder.stopRing(deviceIdHex) },
-                        Modifier.fillMaxWidth(),
-                        enabled = idle,
-                    )
-                } else {
-                    PvotButton(
-                        stringResource(R.string.find_ring),
-                        { finder.ring(deviceIdHex) },
-                        Modifier.fillMaxWidth(),
-                        enabled = idle,
-                    )
-                }
+                FindButtons(deviceIdHex, state, verified, finder)
             }
         }
     }
 }
+
+@Composable
+private fun FindButtons(deviceIdHex: String, state: FindState?, verified: Boolean, finder: Finder) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
+        val idle = state != FindState.Working
+        if (!verified) {
+            PvotButton(
+                stringResource(R.string.find_verify),
+                { finder.verify(deviceIdHex) },
+                Modifier.fillMaxWidth(),
+                style = PvotButtonStyle.Tonal,
+                enabled = idle,
+            )
+        }
+        if (state == FindState.Ringing) {
+            PvotButton(
+                stringResource(R.string.find_stop),
+                { finder.stopRing(deviceIdHex) },
+                Modifier.fillMaxWidth(),
+                enabled = idle,
+            )
+        } else {
+            PvotButton(
+                stringResource(R.string.find_ring),
+                { finder.ring(deviceIdHex) },
+                Modifier.fillMaxWidth(),
+                enabled = idle,
+            )
+        }
+    }
+}
+
+private fun hint(nearby: NearbyDevice?, state: FindState?, verified: Boolean): Int =
+    when {
+        nearby == null -> R.string.find_not_nearby_hint
+        state == FindState.Working -> R.string.find_working
+        state == FindState.Ringing -> R.string.find_ringing
+        state == FindState.RingStopped -> R.string.find_ring_stopped
+        state is FindState.Failed -> failure(state.reason)
+        verified -> R.string.find_verified_hint
+        else -> R.string.find_maybe_hint
+    }
 
 private fun failure(reason: FindState.Reason): Int =
     when (reason) {
