@@ -49,4 +49,6 @@ include(":pairing")
 
 include(":report")
 
+include(":quality:konsist")
+
 providers.gradleProperty("pvotLibDir").orNull?.let { includeBuild(it) }
