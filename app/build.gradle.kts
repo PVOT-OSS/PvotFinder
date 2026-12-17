@@ -5,7 +5,17 @@ plugins {
     alias(libs.plugins.pvot.android.application)
     alias(libs.plugins.pvot.android.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.dependency.guard)
 }
+
+dependencyGuard { configuration("releaseRuntimeClasspath") { tree = true } }
+
+// The baselines record PvotLib from Maven; a source build through pvotLibDir resolves differently.
+val pvotLibFromSource = providers.gradleProperty("pvotLibDir").isPresent
+
+tasks
+    .matching { it.name.startsWith("dependencyGuard") || it.name.startsWith("dependencyTreeDiff") }
+    .configureEach { enabled = !pvotLibFromSource }
 
 android {
     namespace = "org.prauga.finder"
