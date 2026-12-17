@@ -16,11 +16,16 @@ import org.prauga.finder.bluetooth.gatt.GattMessageServer
 import org.prauga.finder.bluetooth.gatt.MessageLink
 import org.prauga.finder.bluetooth.gatt.gattCheck
 import org.prauga.finder.bluetooth.gatt.gattFailure
+import org.prauga.finder.bluetooth.release
 import org.prauga.finder.pairing.PairingProtocol
 
 /** The showing phone's side: advertises the session and serves the pairing characteristic. */
 @SuppressLint("MissingPermission")
-class PairingServer(context: Context, private val manager: BluetoothManager, log: DiagnosticsLog) {
+class PairingServer(
+    context: Context,
+    private val manager: BluetoothManager,
+    private val log: DiagnosticsLog,
+) {
     private val server =
         GattMessageServer(
             context,
@@ -42,7 +47,9 @@ class PairingServer(context: Context, private val manager: BluetoothManager, log
 
     fun close() {
         advertiseCallback?.let { cb ->
-            runCatching { manager.adapter?.bluetoothLeAdvertiser?.stopAdvertising(cb) }
+            log.release("Stop pairing advert") {
+                manager.adapter?.bluetoothLeAdvertiser?.stopAdvertising(cb)
+            }
         }
         advertiseCallback = null
         server.close()

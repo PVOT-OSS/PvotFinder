@@ -3,6 +3,7 @@
 
 package org.prauga.finder.pairing
 
+import java.io.IOException
 import java.security.MessageDigest
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -138,7 +139,11 @@ private constructor(
             remoteMessage = if (localOk) TransportMessage.Confirm else TransportMessage.Abort
         }
         if (!localOk) {
-            runCatching { send(transport, TransportMessage.Abort) }
+            try {
+                send(transport, TransportMessage.Abort)
+            } catch (_: IOException) {
+                // The other phone also gives up when the link drops.
+            }
             throw PairingFailedException(PairingFailure.CANCELLED_HERE)
         }
         send(transport, TransportMessage.Confirm)

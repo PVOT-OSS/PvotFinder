@@ -67,7 +67,11 @@ class Ringer(private val context: Context, private val scope: CoroutineScope) {
         stopJob?.cancel()
         stopJob = null
         player?.let {
-            runCatching { it.stop() }
+            try {
+                it.stop()
+            } catch (_: IllegalStateException) {
+                // Not prepared yet, so there is no sound to stop.
+            }
             it.release()
         }
         player = null

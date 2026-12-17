@@ -22,6 +22,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import org.prauga.finder.bluetooth.DiagnosticEvent
 import org.prauga.finder.bluetooth.DiagnosticsLog
+import org.prauga.finder.bluetooth.release
 import org.prauga.finder.pairing.Framing
 import org.prauga.finder.pairing.MessageChannel
 import org.prauga.finder.pairing.PairingException
@@ -87,7 +88,7 @@ class GattMessageServer(
     fun close() {
         links.values.forEach { it.fail() }
         links.clear()
-        runCatching { server?.close() }
+        log.release("Close $name server") { server?.close() }
         server = null
         accepted.close()
         log.add(DiagnosticEvent.Kind.ADVERTISER, "$name server closed")
@@ -249,7 +250,7 @@ class GattMessageServer(
         override fun close() {
             links.remove(device.address)
             fail()
-            runCatching { server?.cancelConnection(device) }
+            log.release("Drop $name client") { server?.cancelConnection(device) }
         }
     }
 

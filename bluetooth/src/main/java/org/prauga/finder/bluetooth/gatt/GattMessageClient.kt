@@ -21,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import org.prauga.finder.bluetooth.DiagnosticEvent
 import org.prauga.finder.bluetooth.DiagnosticsLog
+import org.prauga.finder.bluetooth.release
 import org.prauga.finder.pairing.Framing
 import org.prauga.finder.pairing.PairingException
 
@@ -180,8 +181,8 @@ class GattMessageClient(private val context: Context, private val log: Diagnosti
         override fun close() {
             fail()
             gatt?.let {
-                runCatching { it.disconnect() }
-                runCatching { it.close() }
+                log.release("Disconnect") { it.disconnect() }
+                log.release("Close connection") { it.close() }
             }
             gatt = null
         }

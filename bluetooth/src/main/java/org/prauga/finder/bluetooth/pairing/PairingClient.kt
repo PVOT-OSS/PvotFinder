@@ -22,6 +22,7 @@ import org.prauga.finder.bluetooth.DiagnosticsLog
 import org.prauga.finder.bluetooth.ScanStartGuard
 import org.prauga.finder.bluetooth.gatt.GattMessageClient
 import org.prauga.finder.bluetooth.gatt.MessageLink
+import org.prauga.finder.bluetooth.release
 import org.prauga.finder.pairing.PairingProtocol
 
 /** The scanning phone's side: finds the showing phone's session and connects to it. */
@@ -69,7 +70,7 @@ class PairingClient(
                                 ParcelUuid(PairingProtocol.SERVICE_UUID)
                             )
                         if (data != null && data.contentEquals(expected) && continuation.isActive) {
-                            runCatching { scanner.stopScan(this) }
+                            log.release("Stop pairing scan") { scanner.stopScan(this) }
                             continuation.resumeWith(Result.success(result.device))
                         }
                     }
@@ -91,7 +92,9 @@ class PairingClient(
                 )
                 return@suspendCancellableCoroutine
             }
-            continuation.invokeOnCancellation { runCatching { scanner.stopScan(callback) } }
+            continuation.invokeOnCancellation {
+                log.release("Stop pairing scan") { scanner.stopScan(callback) }
+            }
         }
     }
 
