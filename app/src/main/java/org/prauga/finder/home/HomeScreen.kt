@@ -27,7 +27,7 @@ import com.prauga.pvot.designsystem.components.list.PvotSwitchRow
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.finder.R
-import org.prauga.finder.SubScreen
+import org.prauga.finder.TopLevelScreen
 import org.prauga.finder.bluetooth.AdapterState
 import org.prauga.finder.bluetooth.BluetoothPermissions
 import org.prauga.finder.common.rememberPermissionRequest
@@ -46,9 +46,8 @@ fun HomeScreen(
             onEvent(HomeEvent.PermissionsChanged)
         }
 
-    SubScreen(
+    TopLevelScreen(
         title = stringResource(R.string.app_name),
-        onBack = null,
         modifier = modifier,
         actions = {
             PvotTopBarAction(

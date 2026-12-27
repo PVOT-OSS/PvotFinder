@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.components.button.PvotButton
 import com.prauga.pvot.designsystem.components.button.PvotIconButton
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
@@ -34,7 +35,6 @@ import com.prauga.pvot.designsystem.theme.PvotSpacing
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.prauga.finder.R
-import org.prauga.finder.SubScreen
 
 /** The notice boards this phone posts to and reads from; none until the user adds one. */
 @Composable
@@ -43,7 +43,7 @@ fun BoardsScreen(settings: ReportSettings, onBack: () -> Unit, modifier: Modifie
     val chosen = remember(boards) { boards.toImmutableList() }
     val suggestions = remember(boards) { (SUGGESTED_BOARDS - boards.toSet()).toImmutableList() }
 
-    SubScreen(stringResource(R.string.boards), onBack, modifier) {
+    PvotSubScreen(stringResource(R.string.boards), onBack, modifier) {
         item {
             Text(
                 stringResource(R.string.boards_intro),

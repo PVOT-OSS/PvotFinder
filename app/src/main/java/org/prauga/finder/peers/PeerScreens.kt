@@ -18,13 +18,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotDialog
 import com.prauga.pvot.designsystem.components.PvotDialogAction
 import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
 import com.prauga.pvot.designsystem.components.textfield.PvotTextField
 import kotlinx.coroutines.launch
 import org.prauga.finder.R
-import org.prauga.finder.SubScreen
 import org.prauga.finder.bluetooth.DiscoveryController
 import org.prauga.finder.bluetooth.NearbyKey
 import org.prauga.finder.finding.Finder
@@ -52,8 +52,8 @@ fun PeerScreen(
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
 
-    SubScreen(peer?.name ?: stringResource(R.string.device), onBack, modifier) {
-        if (peer == null) return@SubScreen
+    PvotSubScreen(peer?.name ?: stringResource(R.string.device), onBack, modifier) {
+        if (peer == null) return@PvotSubScreen
         item { FindGroup(deviceIdHex, nearby, findStates[deviceIdHex], finder) }
         item { LastSeenCard(identity, deviceIdHex, peer.name) }
         item { ReportsCard(identity, fetcher, deviceIdHex, peer.name) }

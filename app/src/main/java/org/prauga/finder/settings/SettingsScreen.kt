@@ -31,6 +31,7 @@ import com.prauga.pvot.designsystem.components.PvotDialog
 import com.prauga.pvot.designsystem.components.PvotDialogAction
 import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
 import com.prauga.pvot.designsystem.components.PvotSegmentedControl
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
@@ -39,7 +40,6 @@ import com.prauga.pvot.designsystem.theme.PvotSpacing
 import kotlin.time.Duration.Companion.milliseconds
 import org.prauga.finder.BuildConfig
 import org.prauga.finder.R
-import org.prauga.finder.SubScreen
 import org.prauga.finder.adapterLabel
 import org.prauga.finder.bluetooth.AdapterState
 import org.prauga.finder.bluetooth.BluetoothPermissions
@@ -77,7 +77,7 @@ fun SettingsScreen(
             enableReportsAfterLocation = false
         }
 
-    SubScreen(stringResource(R.string.settings), onBack, modifier) {
+    PvotSubScreen(stringResource(R.string.settings), onBack, modifier) {
         item {
             AccessGroup(state.bluetooth, state.nearbyAllowed, access) {
                 disclosureThen = access.askLocation

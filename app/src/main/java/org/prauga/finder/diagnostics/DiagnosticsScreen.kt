@@ -15,6 +15,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotSectionHeader
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
@@ -23,7 +24,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import org.prauga.finder.BuildConfig
 import org.prauga.finder.R
-import org.prauga.finder.SubScreen
 import org.prauga.finder.bluetooth.DiagnosticEvent
 import org.prauga.finder.bluetooth.DiagnosticsLog
 import org.prauga.finder.bluetooth.DiscoveryController
@@ -49,7 +49,7 @@ fun DiagnosticsScreen(
     val context = LocalContext.current
     val newestFirst = events.asReversed()
 
-    SubScreen(
+    PvotSubScreen(
         title = stringResource(R.string.diagnostics),
         onBack = onBack,
         modifier = modifier,

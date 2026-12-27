@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.components.button.PvotButton
 import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.theme.PvotShapes
@@ -39,7 +40,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.prauga.finder.R
-import org.prauga.finder.SubScreen
 import org.prauga.finder.bluetooth.BluetoothPermissions
 import org.prauga.finder.common.hasPermissions
 import org.prauga.finder.common.rememberPermissionRequest
@@ -51,7 +51,7 @@ fun AddPhoneScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SubScreen(stringResource(R.string.add_phone), onBack, modifier) {
+    PvotSubScreen(stringResource(R.string.add_phone), onBack, modifier) {
         item {
             PvotCard(Modifier.fillMaxWidth()) {
                 Column(
@@ -103,7 +103,7 @@ fun ShowCodeScreen(
             controller.cancel()
         }
     }
-    SubScreen(stringResource(R.string.show_code), onBack, modifier) {
+    PvotSubScreen(stringResource(R.string.show_code), onBack, modifier) {
         item {
             when (val s = state) {
                 is PairingState.Showing -> ShowingCode(s)
@@ -137,7 +137,7 @@ fun ScanCodeScreen(
         if (!cameraAllowed) askCamera()
     }
     DisposableEffect(Unit) { onDispose { controller.cancel() } }
-    SubScreen(stringResource(R.string.scan_code), onBack, modifier) {
+    PvotSubScreen(stringResource(R.string.scan_code), onBack, modifier) {
         item {
             when (val s = state) {
                 PairingState.Idle ->
