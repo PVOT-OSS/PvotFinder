@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.prauga.pvot.designsystem.motion.PvotPageTransitions
 import kotlinx.serialization.Serializable
 import org.prauga.finder.diagnostics.DiagnosticsScreen
 import org.prauga.finder.home.HomeScreen
@@ -55,6 +56,9 @@ fun FinderNavigation(container: AppContainer) {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
+        transitionSpec = { PvotPageTransitions.push() },
+        popTransitionSpec = { PvotPageTransitions.pop() },
+        predictivePopTransitionSpec = { PvotPageTransitions.pop() },
         entryProvider =
             entryProvider {
                 entry<HomeKey> {
