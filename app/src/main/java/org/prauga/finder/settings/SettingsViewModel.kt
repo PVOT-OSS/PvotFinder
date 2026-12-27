@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.prauga.finder.bluetooth.DiscoveryController
+import org.prauga.finder.bluetooth.DiscoveryStatus
 import org.prauga.finder.finding.Findable
 import org.prauga.finder.identity.IdentityRepository
 import org.prauga.finder.reports.ReportSettings
@@ -34,20 +35,19 @@ class SettingsViewModel(
                 on,
                 (online, boards),
                 phoneName ->
-                SettingsUiState(
-                    bluetooth = status.adapter,
-                    nearbyAllowed = status.permissions.allGranted,
-                    findable = on,
-                    timeoutMillis = timeout,
-                    reportsOnline = online,
-                    boards = boards,
-                    phoneName = phoneName,
-                )
+                settingsState(status, timeout, on, online, boards, phoneName)
             }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                SettingsUiState(),
+                settingsState(
+                    discovery.status.value,
+                    discovery.timeoutMillis.value,
+                    findable.enabled.value,
+                    reportSettings.enabled.value,
+                    reportSettings.boards.value.size,
+                    name.value,
+                ),
             )
 
     init {
@@ -76,6 +76,24 @@ class SettingsViewModel(
         }
     }
 }
+
+private fun settingsState(
+    status: DiscoveryStatus,
+    timeout: Long,
+    findable: Boolean,
+    online: Boolean,
+    boards: Int,
+    phoneName: String,
+) =
+    SettingsUiState(
+        bluetooth = status.adapter,
+        nearbyAllowed = status.permissions.allGranted,
+        findable = findable,
+        timeoutMillis = timeout,
+        reportsOnline = online,
+        boards = boards,
+        phoneName = phoneName,
+    )
 
 /** Keeps the state through a configuration change without holding it in the background. */
 private const val STOP_TIMEOUT_MILLIS = 5_000L

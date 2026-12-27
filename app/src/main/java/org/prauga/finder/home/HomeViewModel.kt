@@ -67,7 +67,15 @@ class HomeViewModel(
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                HomeUiState(),
+                discovery.status.value.let { status ->
+                    HomeUiState(
+                        bluetooth = status.adapter,
+                        nearbyAllowed = status.permissions.allGranted,
+                        findable = findableStatus(findable.enabled.value, status),
+                        reportsOnline = reportSettings.enabled.value,
+                        boards = reportSettings.boards.value.size,
+                    )
+                },
             )
 
     init {
