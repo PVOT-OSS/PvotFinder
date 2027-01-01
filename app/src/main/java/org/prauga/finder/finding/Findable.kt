@@ -12,7 +12,7 @@ import org.prauga.finder.bluetooth.DiscoveryController
 
 /** The user's "Let my phones find this one" choice, kept across restarts. */
 class Findable(private val context: Context, private val discovery: DiscoveryController) {
-    private val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
     private val _enabled = MutableStateFlow(preferences.getBoolean(KEY, false))
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
@@ -37,7 +37,12 @@ class Findable(private val context: Context, private val discovery: DiscoveryCon
         if (on) FindableService.start(context) else FindableService.stop(context)
     }
 
-    private companion object {
-        const val KEY = "findable"
+    companion object {
+        private const val KEY = "findable"
+        private const val PREFERENCES = "settings"
+
+        /** Whether the user had this phone findable when the app last saved the setting. */
+        fun isEnabled(context: Context): Boolean =
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getBoolean(KEY, false)
     }
 }
