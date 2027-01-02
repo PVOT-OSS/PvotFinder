@@ -2,31 +2,37 @@
 SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
+
 # Pvot Finder
 
-A privacy-first, offline device finder for Android over Bluetooth Low Energy, without Google, Apple or
-Samsung finding networks.
+Pvot Finder is an open source app that helps you find your own phones. Pair them once, and they
+find, check and ring each other directly over Bluetooth, with no account and no server.
 
-## What it does today
+<a href="https://play.google.com/store/apps/details?id=org.prauga.finder"><img src="https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
 
-Your own phones find each other directly over Bluetooth, with no account and no server of ours.
+<p>
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Your phones, and whether this one can be found" width="230">
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="A paired phone, with where it was last seen" width="230">
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Pairing with a code" width="230">
+</p>
 
-- **Pair** two phones by showing a QR code on one and scanning it with the other, then checking that
-  both show the same 6-digit code. Pairing uses the Noise protocol; see [docs/protocol.md](docs/protocol.md).
-- **Your phones can find this one** makes the phone advertise an identifier that changes every ~17
-  minutes and that only its paired phones can recognise. It keeps working in the background, with a
-  notification saying so.
-- While the app is open it listens for your paired phones and shows them as "maybe nearby", with
-  signal strength. **Check it is really there** connects and makes the phone prove it holds its key
-  ("verified nearby").
-- **Play sound** makes a paired phone ring at alarm volume for 30 seconds, always with a notification
-  that stops it. A phone that cannot show that notification refuses to ring.
-- **Last seen** (optional, needs location): each time a phone hears one of your other phones, it
-  remembers where and when. This stays on that phone.
-- **Report this phone's location online** (optional, off by default): about every 30 minutes the phone
-  sends its location, encrypted so only your paired phones can read it, to Nostr relays you choose.
-  Your other phones read these reports to show where a far-away phone was.
-- **Diagnostics** shows the Bluetooth, permission, advertiser and scanner state and the raw events.
+## Features
+
+- Pair with a QR code and a 6-digit code you compare on both phones
+- See which of your phones are nearby, and check that one is really there
+- Play a loud sound on a paired phone, even on silent
+- Last seen: where your phones last heard each other, kept on the phone
+- Optional location reports over public Nostr boards you choose, locked so only your phones can
+  read them
+- A Bluetooth identifier that changes about every 17 minutes
+
+Requires Android 13 or newer.
+
+## Privacy
+
+Keys stay in the phone's secure hardware. Location reports are off until you turn them on. See the
+[privacy policy](PrivacyPolicy.md), the [threat model](docs/threat-model.md) and the
+[protocol](docs/protocol.md).
 
 ## Limits
 
@@ -47,21 +53,47 @@ Your own phones find each other directly over Bluetooth, with no account and no 
   reports), Notifications (findable and ringing), Internet (online reports only, to boards you chose),
   and connected-device and location foreground services.
 
-## Privacy
-
-See [PrivacyPolicy.md](PrivacyPolicy.md).
-
-## Building
+## Build
 
 ```sh
-./gradlew assembleDebug        # app/build/outputs/apk/debug, installs as org.prauga.finder.dev
-./gradlew test                 # unit tests
-./gradlew spotlessCheck detekt dependencyGuard :quality:konsist:test lintDebug   # checks
-./gradlew spotlessApply        # fixes formatting
-reuse lint                     # licensing
+git clone https://github.com/PVOT-OSS/PvotFinder
+cd PvotFinder
+./gradlew assembleDebug
 ```
 
-## Licence
+You need JDK 21 and the Android SDK.
 
-AGPL-3.0-or-later. Icons from [Tabler Icons](https://tabler.io/icons) (MIT); see
-`THIRD_PARTY_NOTICES.md`.
+## Chat
+
+You can chat with the community on [Discord](https://discord.gg/mkYWaJhV6U).
+
+## Reporting bugs
+
+Open an [issue](https://github.com/PVOT-OSS/PvotFinder/issues) with:
+
+- Steps to reproduce it
+- What you did, and what happened
+- Pvot Finder version
+- Device / OS information
+
+Leave out anything private.
+
+## Contributing
+
+Contributions welcome! Please see the [contributing guide](https://pvot-oss.github.io/contribute/guide/), and
+sign off your commits (`git commit -s`). Before you open a pull request, run:
+
+```sh
+./gradlew spotlessCheck detekt dependencyGuard :quality:konsist:test lintDebug testDebugUnitTest
+```
+
+## Contact
+
+Pvot Finder is developed and maintained by [Saalim Quadri](https://github.com/danascape).
+
+## License
+
+AGPL-3.0-or-later, see [LICENSES](LICENSES). Icons from [Tabler Icons](https://tabler.io/icons) (MIT); see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Google Play and the Google Play logo are trademarks of Google LLC.
